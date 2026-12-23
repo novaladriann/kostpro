@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Str;
-use Pdo\Mysql;
 
 $sslCa = env('MYSQL_ATTR_SSL_CA');
 $resolvedCa = null;
@@ -74,11 +73,8 @@ return [
             'engine' => null,
 
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA')
-                    ? base_path(env('MYSQL_ATTR_SSL_CA'))
-                    : null,
-
-                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true,
+                PDO::MYSQL_ATTR_SSL_CA => $resolvedCa,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => $resolvedCa ? true : null,
             ]) : [],
         ],
 
@@ -98,7 +94,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::MYSQL_ATTR_SSL_CA => $resolvedCa,
             ]) : [],
         ],
 

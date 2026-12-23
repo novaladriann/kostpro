@@ -353,7 +353,7 @@ class PembayaranPerKamarTest extends TestCase
 
 public function test_status_tagihan_belum_bayar_belum_lunas_dan_sudah_lunas(): void
 {
-    Carbon::setTestNow('2026-11-23 12:00:00');
+    Carbon::setTestNow('2026-11-01 12:00:00');
 
     try {
         $kamar = $this->buatKamarDenganPenghuni(
@@ -363,7 +363,7 @@ public function test_status_tagihan_belum_bayar_belum_lunas_dan_sudah_lunas(): v
 
         $idPenghunian = $kamar['id_penghunian'][0];
 
-        // 1. Belum bayar.
+        // 1. Belum bayar (sebelum tenggat 2026-11-05).
         $this->withoutMiddleware()
             ->getJson('/api/pembayaran/per-kamar')
             ->assertOk()
@@ -385,6 +385,56 @@ public function test_status_tagihan_belum_bayar_belum_lunas_dan_sudah_lunas(): v
             ->assertJsonPath('data.0.sisa_tagihan', 300000);
 
         // 3. Pelunasan sisa.
+        $this->catatPembayaran(
+            $idPenghunian,
+            'pelunasan',
+            300000
+        )->assertCreated();
+
+        $this->withoutMiddleware()
+            ->getJson('/api/pembayaran/per-kamar')
+            ->assertOk()
+            ->assertJsonPath('data.0.status_tagihan', 'sudah_lunas')
+            ->assertJsonPath('data.0.sisa_tagihan', 0);
+    } finally {
+        Carbon::setTestNow();
+    }
+}
+
+
+public function test_status_tagihan_terlambat_saat_melewati_tenggat(): void
+{
+    Carbon::setTestNow('2026-11-23 12:00:00');
+
+    try {
+        $kamar = $this->buatKamarDenganPenghuni(
+            '52B-TELAT',
+            ['Bima']
+        );
+
+        $idPenghunian = $kamar['id_penghunian'][0];
+
+        // Belum bayar dan melewati tenggat 2026-11-05 -> terlambat.
+        $this->withoutMiddleware()
+            ->getJson('/api/pembayaran/per-kamar')
+            ->assertOk()
+            ->assertJsonPath('data.0.status_tagihan', 'terlambat')
+            ->assertJsonPath('data.0.sisa_tagihan', 600000);
+
+        // Sudah bayar sebagian tetapi masih melewati tenggat -> tetap terlambat.
+        $this->catatPembayaran(
+            $idPenghunian,
+            'dp',
+            300000
+        )->assertCreated();
+
+        $this->withoutMiddleware()
+            ->getJson('/api/pembayaran/per-kamar')
+            ->assertOk()
+            ->assertJsonPath('data.0.status_tagihan', 'terlambat')
+            ->assertJsonPath('data.0.sisa_tagihan', 300000);
+
+        // Setelah lunas -> sudah_lunas.
         $this->catatPembayaran(
             $idPenghunian,
             'pelunasan',
