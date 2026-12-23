@@ -8,10 +8,14 @@ use App\Http\Requests\Pembayaran\RiwayatPembayaranRequest;
 use App\Http\Requests\Pembayaran\StorePembayaranRequest;
 use App\Http\Requests\Pembayaran\UpdatePembayaranRequest;
 use App\Http\Requests\Pembayaran\UpdateStatusPembayaranRequest;
+use App\Models\Pembayaran;
 use App\Services\PembayaranPerKamarService;
 use App\Services\PembayaranRiwayatService;
 use App\Services\PembayaranService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PembayaranController extends Controller
 {
@@ -80,5 +84,36 @@ class PembayaranController extends Controller
         return response()->json(
             $this->pembayaranRiwayatService->riwayat($request->validated())
         );
+    }
+
+    public function struk(Request $request, int $id): Response
+    {
+        $pembayaran = Pembayaran::with([
+            'penghunian.kamar.kos',
+            'penghunian.penghuni',
+            'alokasiTagihan.tagihan',
+        ])->find($id);
+
+        abort_unless($pembayaran, 404, 'Data pembayaran tidak ditemukan.');
+
+        $user = $request->user();
+
+        if ($user->role === 'penghuni') {
+            $idPenghuniUser = $user->penghuni?->id_penghuni;
+            if (!$idPenghuniUser || (int) $pembayaran->penghunian?->id_penghuni !== (int) $idPenghuniUser) {
+                abort(403, 'Anda tidak memiliki akses untuk mencetak struk pembayaran ini.');
+            }
+        } elseif ($user->role !== 'pemilik') {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $detail = $this->pembayaranRiwayatService->detailUntukPembayaran($pembayaran);
+
+        $pdf = Pdf::loadView('pdf.struk-pembayaran', [
+            'detail' => $detail,
+            'tanggalCetak' => now()->timezone('Asia/Jakarta'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream("Struk-KOSTPRO-{$pembayaran->id_pembayaran}.pdf");
     }
 }

@@ -21,6 +21,9 @@
     --card-w: clamp(420px, 34vw, 500px);
     --pad-x: clamp(40px, 6.7vw, 96px);
     --shadow-card: 0 24px 60px rgba(11, 28, 48, .12), 0 4px 14px rgba(0, 105, 72, .06);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
     --ease-out: cubic-bezier(.16, 1, .3, 1);
     --dur-fast: 150ms;
     --dur-base: 200ms;
@@ -78,7 +81,7 @@ body.page-login ::selection { background: #D1FAE5; color: var(--ink); }
 .input-wrap input[type="email"],
 .input-wrap input[type="password"] {
     width: 100%; height: 48px; padding: 0 52px 0 50px;
-    border: 1.5px solid var(--line); border-radius: 10px;
+    border: 1.5px solid var(--line); border-radius: var(--radius-sm);
     background: var(--field); font-size: 14.5px; color: var(--ink);
     transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
@@ -107,7 +110,7 @@ body.page-login ::selection { background: #D1FAE5; color: var(--ink); }
 #field-password .ic-error { display: none !important; }
 .field.has-error .toggle-pw { color: var(--error); }
 
-.login-error { margin: 2px 0 12px; padding: 11px 16px; border: 1px solid #FECDD3; border-radius: 12px; background: var(--error-bg); color: var(--error); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.login-error { margin: 2px 0 12px; padding: 11px 16px; border: 1px solid #FECDD3; border-radius: var(--radius-md); background: var(--error-bg); color: var(--error); font-size: 13px; font-weight: 600; line-height: 1.45; }
 
 /* ---------- Autofill Chrome ---------- */
 .input-wrap input:-webkit-autofill,
@@ -125,12 +128,12 @@ body.page-login ::selection { background: #D1FAE5; color: var(--ink); }
 
 .btn {
     display: flex; align-items: center; justify-content: center; gap: 12px;
-    width: 100%; height: 52px; border-radius: 12px;
+    width: 100%; height: 50px; border-radius: var(--radius-sm);
     font-size: 15.5px; font-weight: 600; text-decoration: none; cursor: pointer;
     transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
 }
 .btn .ic { width: 22px; height: 22px; }
-.btn-primary { border: 0; background: var(--green); color: #fff; box-shadow: 0 4px 12px rgba(0, 105, 72, .20); }
+.btn-primary { border: 0; background: var(--green); color: #FFFFFF; box-shadow: 0 4px 12px rgba(0, 105, 72, .20); }
 .btn-primary:hover:not(:disabled) { background: var(--green-d); box-shadow: 0 6px 16px rgba(0, 105, 72, .26); }
 .btn-primary:active:not(:disabled) { transform: scale(.99); }
 .btn-primary:disabled, .btn-primary.is-loading { opacity: .78; cursor: wait; }
@@ -165,7 +168,7 @@ body.page-login ::selection { background: #D1FAE5; color: var(--ink); }
     .tagline-sub { margin-top: 16px; max-width: 480px; font-size: clamp(16px, 1.4vw, 20px); line-height: 1.55; }
     .house { left: 0; top: auto; bottom: 0; width: clamp(420px, min(66.5vw, calc((100dvh - 340px) / .5875)), 957px); }
 
-    .card { width: var(--card-w); min-height: calc(100dvh - 200px); margin: 0; padding: 32px 44px; display: flex; flex-direction: column; justify-content: center; border-radius: 32px; box-shadow: var(--shadow-card); }
+    .card { width: var(--card-w); min-height: calc(100dvh - 200px); margin: 0; padding: 32px 44px; display: flex; flex-direction: column; justify-content: center; border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
     .login-title { font-size: 46px; }
     .login-sub { margin-top: 14px; font-size: 18px; line-height: 1.55; }
     .bar { width: 100px; height: 5px; margin: 22px 0 34px; }

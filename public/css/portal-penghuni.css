@@ -40,6 +40,14 @@
     --radius-lg: 16px;
     --radius-pill: 999px;
 
+    --ctrl-h: 40px;
+    --ctrl-h-sm: 34px;
+    --ctrl-px: 14px;
+    --btn-px: 18px;
+    --modal-backdrop: rgba(11, 28, 48, .48);
+    --modal-pad-x: 24px;
+    --modal-btn-gap: 10px;
+
     --shadow-xs: 0 1px 2px rgba(11, 28, 48, .04);
     --shadow-sm: 0 2px 8px rgba(11, 28, 48, .06), 0 1px 2px rgba(11, 28, 48, .04);
     --shadow-md: 0 10px 24px -6px rgba(11, 28, 48, .10), 0 4px 10px -4px rgba(11, 28, 48, .05);
@@ -178,13 +186,13 @@ a { color: inherit; text-decoration: none; }
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 38px;
-    padding: 0 13px;
+    min-height: var(--ctrl-h);
+    padding: 0 14px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--white);
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -487,9 +495,9 @@ a { color: inherit; text-decoration: none; }
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 10px;
+    min-height: var(--ctrl-h);
+    padding: 0 var(--btn-px);
+    border-radius: var(--radius-sm);
     background: var(--green);
     color: var(--white);
     font-size: 13px;
@@ -499,7 +507,7 @@ a { color: inherit; text-decoration: none; }
     transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
 }
 
-.pp-btn-primary:hover:not(:disabled) { background: var(--green-d); }
+.pp-btn-primary:hover:not(:disabled) { background: var(--green-d); color: var(--white); }
 .pp-btn-primary:active:not(:disabled) { transform: scale(.985); }
 .pp-btn-primary:disabled { opacity: .65; cursor: not-allowed; }
 .pp-btn-primary .i { width: 16px; height: 16px; }
@@ -509,18 +517,18 @@ a { color: inherit; text-decoration: none; }
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 40px;
-    padding: 0 15px;
+    min-height: var(--ctrl-h);
+    padding: 0 var(--btn-px);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--white);
     color: var(--ink-2);
     font-size: 13px;
     font-weight: 600;
-    transition: background var(--dur-fast) var(--ease-out);
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
-.pp-btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); }
+.pp-btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); border-color: #CBD5E1; }
 
 /* ---------- List Pembayaran ---------- */
 .pp-pay-list {
@@ -572,6 +580,47 @@ a { color: inherit; text-decoration: none; }
     font-size: 15px;
     font-weight: 800;
     color: var(--ink);
+}
+
+.pp-pay-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.pp-struk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--ctrl-h-sm);
+    padding: 0 12px;
+    border: 1px solid var(--green-border);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    color: var(--green-d);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.pp-struk-btn:hover {
+    background: var(--green-soft);
+    border-color: var(--green);
+    color: var(--green-d);
+}
+
+.pp-struk-btn:focus-visible {
+    outline: 2px solid rgba(0, 105, 72, .35);
+    outline-offset: 2px;
+}
+
+.pp-struk-btn .i {
+    width: 14px;
+    height: 14px;
 }
 
 /* ---------- List Komplain ---------- */
@@ -629,13 +678,13 @@ a { color: inherit; text-decoration: none; }
     white-space: pre-line;
 }
 
-/* ---------- Progress Stepper Komplain ---------- */
+/* ---------- Progress Stepper Komplain (dengan garis konektor) ---------- */
 .kp-stepper {
     list-style: none;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 12px 14px;
+    gap: 0;
+    padding: 14px 16px;
     border: 1px solid var(--line-2);
     border-radius: 10px;
     background: #F8FAFC;
@@ -650,18 +699,46 @@ a { color: inherit; text-decoration: none; }
 .kp-step {
     position: relative;
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 9px;
+    gap: 7px;
     min-width: 0;
+    padding-right: 14px;
+}
+
+.kp-step:last-child {
+    padding-right: 0;
+}
+
+/* Garis konektor horizontal di desktop (sejajar pusat lingkaran 26px -> top: 12px) */
+.kp-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 34px;
+    right: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: #CBD5E1;
+}
+
+.kp-step.is-line-done:not(:last-child)::after {
+    background: var(--green);
+}
+
+.kp-step.is-line-rejected:not(:last-child)::after {
+    background: var(--red);
 }
 
 .kp-step-dot {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    border: 1.5px solid var(--line);
+    border: 1.5px solid #CBD5E1;
     background: var(--white);
     color: var(--muted);
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
@@ -717,11 +794,33 @@ a { color: inherit; text-decoration: none; }
     color: var(--muted);
 }
 
-@media (max-width: 520px) {
+/* Garis konektor vertikal di mobile (< 520px, sejajar pusat lingkaran 26px -> left: 12px) */
+@media (max-width: 519px) {
     .kp-stepper,
     .kp-stepper--rejected {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 0;
+        padding: 14px;
+    }
+
+    .kp-step {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 0 0 16px 0;
+    }
+
+    .kp-step:last-child {
+        padding-bottom: 0;
+    }
+
+    .kp-step:not(:last-child)::after {
+        top: 30px;
+        bottom: 4px;
+        left: 12px;
+        right: auto;
+        width: 2px;
+        height: auto;
     }
 }
 
@@ -816,7 +915,7 @@ a { color: inherit; text-decoration: none; }
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgba(11, 28, 48, .48);
+    background: var(--modal-backdrop);
     backdrop-filter: blur(2px);
     overflow-y: auto;
 }
@@ -837,7 +936,7 @@ a { color: inherit; text-decoration: none; }
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 20px 14px;
+    padding: 18px var(--modal-pad-x) 14px;
     border-bottom: 1px solid var(--line-2);
 }
 
@@ -857,9 +956,9 @@ a { color: inherit; text-decoration: none; }
 .pp-icon-btn {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
     color: var(--muted);
     transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -869,15 +968,15 @@ a { color: inherit; text-decoration: none; }
 .pp-modal-body {
     display: grid;
     gap: 14px;
-    padding: 18px 20px;
+    padding: 18px var(--modal-pad-x);
 }
 
 .pp-modal-foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 20px 18px;
+    gap: var(--modal-btn-gap);
+    padding: 14px var(--modal-pad-x) 18px;
     border-top: 1px solid var(--line-2);
     background: #F8FAFC;
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
@@ -894,10 +993,10 @@ a { color: inherit; text-decoration: none; }
 
 .pp-input, .pp-select, .pp-textarea {
     width: 100%;
-    min-height: 42px;
-    padding: 9px 12px;
+    min-height: var(--ctrl-h);
+    padding: 9px var(--ctrl-px);
     border: 1.5px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--white);
     font-size: 13.5px;
     color: var(--ink);

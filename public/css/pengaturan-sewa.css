@@ -143,7 +143,7 @@
     display: flex;
     align-items: stretch;
     border: 1.5px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: var(--white);
     overflow: hidden;
     transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
@@ -211,7 +211,7 @@
     gap: 8px;
     padding: 10px 14px;
     border: 1px solid var(--line-2);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: #F8FAFC;
     font-size: 12.5px;
     color: var(--muted);
@@ -307,7 +307,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
+    gap: var(--modal-btn-gap, 10px);
     padding: 16px 22px;
     border-top: 1px solid var(--line-2);
     background: #F8FAFC;
@@ -318,12 +318,12 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 0 20px;
-    border-radius: 10px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 0 var(--btn-px, 18px);
+    border-radius: var(--radius-sm, 8px);
     background: var(--green);
     color: var(--white);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     box-shadow: 0 2px 6px rgba(0, 105, 72, .18);
     transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
@@ -347,10 +347,10 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 42px;
-    padding: 0 16px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 0 var(--btn-px, 18px);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm, 8px);
     background: var(--white);
     color: var(--ink-2);
     font-size: 13px;

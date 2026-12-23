@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PengaturanSewaController;
@@ -112,6 +113,18 @@ Route::middleware(['auth', 'penghuni'])->group(function () {
     Route::get('/penghuni/{id}', [PenghuniController::class, 'show'])
         ->name('penghuni.show');
 });
+
+
+/*
+|--------------------------------------------------------------------------
+| Struk Pembayaran PDF (Pemilik & Penghuni Terverifikasi)
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/pembayaran/{id}/struk', [PembayaranController::class, 'struk'])
+    ->middleware('auth')
+    ->whereNumber('id')
+    ->name('pembayaran.struk');
 
 
 /*

@@ -76,6 +76,7 @@
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
         <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+        <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
     </svg>
 
     <!-- Top Header Ringkas -->
@@ -271,20 +272,42 @@
                                 $tglBayar = $item->tanggal_bayar
                                     ? \Carbon\Carbon::parse($item->tanggal_bayar)->format('d M Y')
                                     : ($item->created_at?->format('d M Y') ?? '-');
+                                $metodeClean = trim((string) preg_replace('/^DP\s*-\s*/i', '', (string) ($item->metode_pembayaran ?? '')));
+                                $metodeLabel = match (strtolower($metodeClean)) {
+                                    'qris' => 'QRIS',
+                                    'va', 'virtual account' => 'Virtual Account',
+                                    'e-wallet', 'ewallet' => 'E-Wallet',
+                                    '' => '',
+                                    default => ucwords(strtolower($metodeClean)),
+                                };
                             @endphp
                             <article class="pp-pay-item">
                                 <div class="pp-pay-left">
                                     <span class="pp-pay-type">{{ $jenisLabel }}</span>
                                     <span class="pp-pay-meta num">
                                         {{ $tglBayar }}
-                                        @if ($item->metode_pembayaran)
-                                            &bull; Metode: {{ ucfirst($item->metode_pembayaran) }}
+                                        @if ($metodeLabel !== '')
+                                            &bull; Metode: {{ $metodeLabel }}
                                         @endif
                                     </span>
                                 </div>
                                 <div class="pp-pay-right">
                                     <span class="pp-pay-amount num">{{ $formatRupiah($item->jumlah) }}</span>
-                                    <span class="kp-badge {{ $statusVerif['class'] }}">{{ $statusVerif['label'] }}</span>
+                                    <div class="pp-pay-actions">
+                                        <span class="kp-badge {{ $statusVerif['class'] }}">{{ $statusVerif['label'] }}</span>
+                                        @if ($item->status === 'terverifikasi')
+                                            <a
+                                                href="{{ route('pembayaran.struk', ['id' => $item->id_pembayaran]) }}"
+                                                target="_blank"
+                                                rel="noopener"
+                                                class="pp-struk-btn"
+                                                aria-label="Cetak Struk PDF {{ $jenisLabel }} tanggal {{ $tglBayar }}"
+                                            >
+                                                <svg class="i" aria-hidden="true"><use href="#i-printer"/></svg>
+                                                <span>Struk PDF</span>
+                                            </a>
+                                        @endif
+                                    </div>
                                 </div>
                             </article>
                         @endforeach
@@ -363,7 +386,7 @@
                                     $tglSelesaiShort = $komplain->tanggal_selesai?->timezone('Asia/Jakarta')->format('d M Y');
                                 @endphp
                                 <ol class="kp-stepper {{ $isRejected ? 'kp-stepper--rejected' : '' }}" aria-label="Progres penanganan komplain">
-                                    <li class="kp-step is-done">
+                                    <li class="kp-step is-done {{ $isRejected ? 'is-line-rejected' : (($isProcessing || $isDone) ? 'is-line-done' : '') }}">
                                         <span class="kp-step-dot" aria-hidden="true">1</span>
                                         <span class="kp-step-body">
                                             <b>Dilaporkan</b>
@@ -380,7 +403,7 @@
                                             </span>
                                         </li>
                                     @else
-                                        <li class="kp-step {{ $isDone ? 'is-done' : ($isProcessing ? 'is-active' : 'is-pending') }}" @if ($isProcessing) aria-current="step" @endif>
+                                        <li class="kp-step {{ $isDone ? 'is-done is-line-done' : ($isProcessing ? 'is-active' : 'is-pending') }}" @if ($isProcessing) aria-current="step" @endif>
                                             <span class="kp-step-dot" aria-hidden="true">2</span>
                                             <span class="kp-step-body">
                                                 <b>Diproses</b>

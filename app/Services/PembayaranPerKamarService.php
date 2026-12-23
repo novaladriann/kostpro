@@ -37,10 +37,22 @@ class PembayaranPerKamarService
                 } elseif ($utamaList->count() === 0 && $daftar->count() === 1) {
                     $utama = $daftar->first();
                 } else {
+                    $daftarUrut = $daftar->sortBy('id_penghunian')->values();
+                    $namaPenghuniAktif = $daftarUrut
+                        ->map(fn ($item) => $item->penghuni?->nama_penghuni)
+                        ->filter()
+                        ->values()
+                        ->implode(', ');
+
                     return [
                         'id_kamar' => $kamar->id_kamar,
                         'no_kamar' => $kamar->no_kamar,
-                        'penyewa_utama' => null,
+                        'penyewa_utama' => $namaPenghuniAktif !== ''
+                            ? [
+                                'id_penghuni' => $daftarUrut->first()?->id_penghuni,
+                                'nama_penghuni' => $namaPenghuniAktif,
+                            ]
+                            : null,
                         'id_penghunian' => null,
                         'jumlah_penghuni_aktif' => $daftar->count(),
                         'skema_sewa' => null,

@@ -25,9 +25,9 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 0 18px;
-    border-radius: 10px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 0 var(--btn-px, 18px);
+    border-radius: var(--radius-sm, 8px);
     background: var(--green);
     color: var(--white);
     font-size: 13px;
@@ -60,10 +60,10 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 38px;
-    padding: 0 14px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 0 var(--btn-px, 18px);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm, 8px);
     background: var(--white);
     color: var(--ink-2);
     font-size: 13px;
@@ -87,9 +87,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 38px;
-    padding: 0 16px;
-    border-radius: 10px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 0 var(--btn-px, 18px);
+    border-radius: var(--radius-sm, 8px);
     background: var(--red-dark);
     color: var(--white);
     font-size: 13px;
@@ -235,10 +235,10 @@
 .km-select,
 .km-textarea {
     width: 100%;
-    min-height: 40px;
-    padding: 9px 12px;
+    min-height: var(--ctrl-h, 40px);
+    padding: 9px var(--ctrl-px, 14px);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-sm, 8px);
     background: var(--white);
     font: inherit;
     font-size: 13.5px;
@@ -333,20 +333,21 @@
 }
 
 .km-table thead th {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line-2);
-    background: #F8FAFC;
+    height: var(--tbl-head-h, 44px);
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--tbl-border, #E5EBF2);
+    background: var(--tbl-head-bg, #F8FAFC);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: .05em;
+    letter-spacing: .06em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--tbl-head-color, #64748B);
     text-align: left;
     white-space: nowrap;
 }
 
 .km-table tbody tr {
-    border-bottom: 1px solid var(--line-2);
+    border-bottom: 1px solid var(--tbl-row-border, #F1F5F9);
     transition: background var(--dur-fast) var(--ease-out);
 }
 
@@ -597,7 +598,7 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgba(11, 28, 48, .48);
+    background: var(--modal-backdrop, rgba(11, 28, 48, .48));
     backdrop-filter: blur(2px);
     overflow-y: auto;
 }
@@ -622,13 +623,13 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 20px 14px;
+    padding: 18px var(--modal-pad-x, 24px) 14px;
     border-bottom: 1px solid var(--line-2);
 }
 
 .km-modal-head h2 {
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--ink);
 }
@@ -642,15 +643,15 @@
 .km-modal-body {
     display: grid;
     gap: 14px;
-    padding: 18px 20px;
+    padding: 18px var(--modal-pad-x, 24px);
 }
 
 .km-modal-foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 20px 18px;
+    gap: var(--modal-btn-gap, 10px);
+    padding: 14px var(--modal-pad-x, 24px) 18px;
     border-top: 1px solid var(--line-2);
     background: #F8FAFC;
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
@@ -731,13 +732,13 @@
     color: var(--ink-2);
 }
 
-/* ---------- Progress Stepper di Modal Detail ---------- */
+/* ---------- Progress Stepper di Modal Detail (dengan garis konektor) ---------- */
 .kp-stepper {
     list-style: none;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 12px 14px;
+    gap: 0;
+    padding: 14px 16px;
     border: 1px solid var(--line-2);
     border-radius: 10px;
     background: #F8FAFC;
@@ -750,19 +751,48 @@
 }
 
 .kp-step {
+    position: relative;
     display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 9px;
+    gap: 7px;
     min-width: 0;
+    padding-right: 14px;
+}
+
+.kp-step:last-child {
+    padding-right: 0;
+}
+
+/* Garis konektor horizontal di desktop (sejajar pusat lingkaran 26px -> top: 12px) */
+.kp-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 34px;
+    right: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: #CBD5E1;
+}
+
+.kp-step.is-line-done:not(:last-child)::after {
+    background: var(--green);
+}
+
+.kp-step.is-line-rejected:not(:last-child)::after {
+    background: var(--red);
 }
 
 .kp-step-dot {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    border: 1.5px solid var(--line);
+    border: 1.5px solid #CBD5E1;
     background: var(--white);
     color: var(--muted);
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
@@ -825,11 +855,33 @@
     font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 520px) {
+/* Garis konektor vertikal di mobile (< 520px, sejajar pusat lingkaran 26px -> left: 12px) */
+@media (max-width: 519px) {
     .kp-stepper,
     .kp-stepper--rejected {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 0;
+        padding: 14px;
+    }
+
+    .kp-step {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 0 0 16px 0;
+    }
+
+    .kp-step:last-child {
+        padding-bottom: 0;
+    }
+
+    .kp-step:not(:last-child)::after {
+        top: 30px;
+        bottom: 4px;
+        left: 12px;
+        right: auto;
+        width: 2px;
+        height: auto;
     }
 }
 

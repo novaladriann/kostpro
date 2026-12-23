@@ -612,7 +612,30 @@ public function test_daftar_per_kamar_mengembalikan_fallback_jika_beberapa_pengh
 
     $this->withoutMiddleware()
         ->getJson('/api/pembayaran/per-kamar')
+        ->assertOk()
+        ->assertJsonPath('data.0.penyewa_utama.nama_penghuni', 'Rina, Sari')
+        ->assertJsonPath('data.0.jumlah_penghuni_aktif', 2)
+        ->assertJsonPath('data.0.id_penghunian', null)
+        ->assertJsonPath('data.0.aksi_pembayaran', 'tidak_ada');
+}
+
+public function test_seeder_penghunian_menetapkan_satu_penyewa_utama_per_kamar_aktif(): void
+{
+    $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+    $response = $this->withoutMiddleware()
+        ->getJson('/api/pembayaran/per-kamar?per_page=100')
         ->assertOk();
+
+    $rows = $response->json('data');
+    $this->assertNotEmpty($rows);
+
+    foreach ($rows as $row) {
+        $this->assertNotNull($row['penyewa_utama'], "Kamar {$row['no_kamar']} tidak memiliki penyewa utama.");
+        $this->assertNotSame('-', $row['penyewa_utama']['nama_penghuni'], "Kamar {$row['no_kamar']} menampilkan '-'.");
+        $this->assertNotEmpty($row['penyewa_utama']['nama_penghuni']);
+        $this->assertNotNull($row['id_penghunian'], "Kamar {$row['no_kamar']} id_penghunian kosong.");
+    }
 }
 
 public function test_daftar_per_kamar_mengembalikan_fallback_jika_skema_sewa_kosong(): void

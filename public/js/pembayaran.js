@@ -65,6 +65,15 @@
   const JENIS = { dp: "DP", pelunasan_pertama: "Pelunasan Bulan Pertama", bulanan: "Tagihan Bulanan", cicilan: "Cicilan", pelunasan: "Pelunasan" };
   const tglPanjang = (s) => { const [y, m, d] = iso(s).split("-"); return y && BULAN[m - 1] ? `${pad(d)} ${BULAN[m - 1]} ${y}` : ""; };
   const parseRp = (v) => Number(String(v || "").replace(/\D/g, "")) || 0;
+  const formatMetode = (m) => {
+    const s = String(m || "").replace(/^DP\s*-\s*/i, "").trim();
+    if (!s || s === "-") return "-";
+    const low = s.toLowerCase();
+    if (low === "qris") return "QRIS";
+    if (low === "va" || low === "virtual account") return "Virtual Account";
+    if (low === "e-wallet" || low === "ewallet") return "E-Wallet";
+    return s.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+  };
 
   let toastTimer;
   function toast(msg, err) {
@@ -177,7 +186,7 @@
     return {
       tipe: "riwayat", key: "p" + p.id_pembayaran, id: p.id_pembayaran, no: p.no_kamar, nama: p.nama_penghuni || "-",
       skema: String(p.jenis_tagihan || "").toLowerCase(), periode: periodeId(p.periode), tanggal: iso(p.tanggal_bayar),
-      jumlah: num(p.jumlah_dibayar), metode: String(p.metode_pembayaran || "").replace(/^DP\s*-\s*/i, "") || "-", status: String(p.status || "").toLowerCase(),
+      jumlah: num(p.jumlah_dibayar), metode: formatMetode(p.metode_pembayaran), status: String(p.status || "").toLowerCase(),
     };
   }
   const sudahBayar = (r) => !["ditolak", "menunggu_verifikasi", "pending"].includes(r.status);
@@ -316,7 +325,7 @@ function renderStats(tagihan) {
     belum_bayar: '<span class="pb-pill pb-pill--belum">Belum Bayar</span>',
     belum_lunas: '<span class="pb-pill pb-pill--lunas">Belum Lunas</span>',
     sudah_lunas: '<span class="pb-pill pb-pill--sudah">Sudah Lunas</span>',
-    terlambat: '<span class="pb-pill pb-pill--ditolak">Terlambat</span>',
+    terlambat: '<span class="pb-pill pb-pill--terlambat">Terlambat</span>',
   }[st] || `<span class="pb-pill pb-pill--ditolak">${esc(st)}</span>`);
 
   // Tab Tagihan: hanya tombol Bayar (nonaktif bila Sudah Lunas atau kamar belum punya penyewa utama tunggal). Tab Riwayat: tombol Detail.
@@ -381,12 +390,44 @@ function renderStats(tagihan) {
     } else { box.hidden = true; $("pb-rows").innerHTML = slice.map((it, i) => rowHtml(it, start + i + 1)).join(""); }
 
     const total = list.length, label = state.tab === "tagihan" ? "Tagihan" : "Pembayaran";
-    $("pb-count").innerHTML = gagal ? "&nbsp;" : `Menampilkan <b>${total ? start + 1 : 0}–${start + slice.length}</b> dari <b>${total}</b> ${label}`;
-    let nav = `<button type="button" data-p="${state.page - 1}" aria-label="Sebelumnya" ${state.page <= 1 ? "disabled" : ""}>${ic("chev-l")}</button>`;
-    for (let p = 1; p <= pages; p++) nav += `<button type="button" data-p="${p}" class="${p === state.page && !state.all ? "on" : ""}" ${p === state.page && !state.all ? 'aria-current="page"' : ""}>${p}</button>`;
-    nav += `<button type="button" class="pb-all${state.all ? " on" : ""}" data-all="1">Lihat semua data</button>`;
-    nav += `<button type="button" data-p="${state.page + 1}" aria-label="Berikutnya" ${state.page >= pages ? "disabled" : ""}>${ic("chev-r")}</button>`;
-    $("pb-pager").innerHTML = gagal ? "" : nav;
+    const naturalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+    $("pb-count").innerHTML = gagal
+      ? "&nbsp;"
+      : state.all
+        ? `Menampilkan semua <b>${total}</b> ${label}`
+        : `Menampilkan <b>${total ? start + 1 : 0}–${start + slice.length}</b> dari <b>${total}</b> ${label}`;
+
+    const btnAll = $("pb-toggle-all");
+    const sepAll = $("pb-sep");
+    if (btnAll) {
+      const sembunyi = gagal || (naturalPages <= 1 && !state.all);
+      btnAll.hidden = sembunyi;
+      if (sepAll) sepAll.hidden = sembunyi;
+      btnAll.textContent = state.all ? "Kembali ke halaman" : "Lihat semua";
+      btnAll.setAttribute("aria-pressed", String(state.all));
+    }
+
+    const pageList = (cur, tot) => {
+      if (tot <= 5) return Array.from({ length: tot }, (_, i) => i + 1);
+      const out = [1];
+      if (cur > 3) out.push("...");
+      for (let p = Math.max(2, cur - 1); p <= Math.min(tot - 1, cur + 1); p++) out.push(p);
+      if (cur < tot - 2) out.push("...");
+      out.push(tot);
+      return out;
+    };
+
+    if (gagal) {
+      $("pb-pager").innerHTML = "";
+    } else {
+      let nav = `<button type="button" data-p="${state.page - 1}" aria-label="Sebelumnya" ${state.page <= 1 ? "disabled" : ""}>${ic("chev-l")}</button>`;
+      for (const item of pageList(state.page, pages)) {
+        if (item === "...") nav += '<span class="pb-dots-page" aria-hidden="true">&hellip;</span>';
+        else nav += `<button type="button" data-p="${item}" class="${item === state.page ? "on" : ""}" ${item === state.page ? 'aria-current="page"' : ""}>${item}</button>`;
+      }
+      nav += `<button type="button" data-p="${state.page + 1}" aria-label="Berikutnya" ${state.page >= pages ? "disabled" : ""}>${ic("chev-r")}</button>`;
+      $("pb-pager").innerHTML = nav;
+    }
   }
 
   const PESAN_OFFLINE = "Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.";
@@ -752,9 +793,153 @@ function renderStats(tagihan) {
   }
 
   /* ---------------------------------------------------------
-     Detail (isi modal detail pembayaran menyusul)
+     Modal Detail Riwayat Pembayaran
   --------------------------------------------------------- */
-  const tutupDetail = () => { $("pb-det").hidden = true; document.body.style.overflow = ""; };
+  let detSeq = 0;
+  let detLastId = null;
+
+  const statusVerifPill = (st) => {
+    const s = String(st || "").toLowerCase();
+    if (s === "terverifikasi") return '<span class="pb-pill pb-pill--sudah">Terverifikasi</span>';
+    if (s === "menunggu_verifikasi" || s === "pending") return '<span class="pb-pill pb-pill--menunggu">Menunggu Verifikasi</span>';
+    if (s === "ditolak") return '<span class="pb-pill pb-pill--terlambat">Ditolak</span>';
+    return `<span class="pb-pill pb-pill--ditolak">${esc(st || "-")}</span>`;
+  };
+
+  const labelJenisDetail = (j) => ({
+    dp: "DP (Uang Muka)",
+    cicilan: "Cicilan",
+    pelunasan: "Pelunasan",
+  }[String(j || "").toLowerCase()] || esc(j || "-"));
+
+  const statusTlText = (st) => ({
+    terverifikasi: "Terverifikasi",
+    menunggu_verifikasi: "Menunggu Verifikasi",
+    ditolak: "Ditolak",
+  }[String(st || "").toLowerCase()] || String(st || "-"));
+
+  const statusTlCls = (st) => {
+    const s = String(st || "").toLowerCase();
+    if (s === "terverifikasi") return "is-verified";
+    if (s === "ditolak") return "is-rejected";
+    return "is-pending";
+  };
+
+  const renderDetailHtml = (d) => {
+    const penghunian = d.penghunian || {};
+    const penghuni = penghunian.penghuni || {};
+    const kamar = penghunian.kamar || {};
+    const noKamar = kamar.no_kamar != null ? fmtNo(kamar.no_kamar) : "-";
+    const lantai = kamar.lantai || (kamar.no_kamar != null ? lantaiOf(kamar.no_kamar) : "-");
+    const skema = jenisTagihanLabel(String(penghunian.skema_sewa || "").toLowerCase());
+    const metode = formatMetode(d.metode_pembayaran);
+    const refNo = d.nomor_referensi || `KP-${String(d.id_pembayaran || 0).padStart(5, "0")}`;
+    const periode = d.periode_label ? periodeId(d.periode_label) : "-";
+    const tglBayar = d.tanggal_bayar ? tglPanjang(d.tanggal_bayar) : "-";
+
+    let html = `
+      <div class="pb-det-hero">
+        <div>
+          <span class="pb-det-ref">No. Referensi ${esc(refNo)}</span>
+          <b class="pb-det-amount">${rp(num(d.jumlah))}</b>
+        </div>
+        ${statusVerifPill(d.status)}
+      </div>
+
+      <div class="pb-d-meta">
+        <div>Nama Penghuni<b>${esc(penghuni.nama_penghuni || "-")}</b></div>
+        <div>Kamar &amp; Lantai<b>Kamar ${esc(noKamar)} (Lt. ${esc(lantai)})</b></div>
+        <div>Jenis Pembayaran<b>${esc(labelJenisDetail(d.jenis_pembayaran))}</b></div>
+        <div>Skema Sewa<b>${esc(skema)}</b></div>
+        <div>Periode Tagihan<b>${esc(periode)}</b></div>
+        <div>Tanggal Pembayaran<b>${esc(tglBayar)}</b></div>
+        <div>Metode Pembayaran<b>${esc(metode)}</b></div>
+      </div>`;
+
+    if (d.is_rangkaian_awal && Array.isArray(d.rangkaian_pembayaran) && d.rangkaian_pembayaran.length) {
+      const ring = d.ringkasan_tagihan || {};
+      const itemsHtml = d.rangkaian_pembayaran.map((r) => {
+        const cls = `${statusTlCls(r.status)}${r.is_current ? " is-current" : ""}`;
+        const mtd = formatMetode(r.metode_pembayaran);
+        return `
+          <li class="pb-tl-item ${cls}">
+            <span class="pb-tl-dot" aria-hidden="true"></span>
+            <div class="pb-tl-main">
+              <div class="pb-tl-title">
+                <span>${esc(labelJenisDetail(r.jenis_pembayaran))}</span>
+                ${r.is_current ? '<span class="pb-tl-tag">Transaksi ini</span>' : ""}
+              </div>
+              <div class="pb-tl-meta">${esc(r.tanggal_bayar ? tglPendek(r.tanggal_bayar) : "-")} &bull; ${esc(mtd)}</div>
+            </div>
+            <div class="pb-tl-right">
+              <span class="pb-tl-amt">${rp(num(r.jumlah))}</span>
+              <span class="pb-tl-st">${esc(statusTlText(r.status))}</span>
+            </div>
+          </li>`;
+      }).join("");
+
+      const sisa = num(ring.sisa_tagihan);
+      html += `
+        <section class="pb-det-sec" aria-label="Riwayat pembayaran dari DP hingga lunas">
+          <div class="pb-det-sec-title">
+            <span>Riwayat Pembayaran dari DP hingga Lunas</span>
+            <span class="pb-det-sec-sub">${d.rangkaian_pembayaran.length} transaksi</span>
+          </div>
+          <ol class="pb-timeline">${itemsHtml}</ol>
+          <div class="pb-det-totals">
+            <div><span>Total Tagihan</span><b>${rp(num(ring.jumlah_tagihan))}</b></div>
+            <div class="is-paid"><span>Total Terbayar</span><b>${rp(num(ring.jumlah_terbayar))}</b></div>
+            <div class="${sisa > 0 ? "is-due" : "is-paid"}"><span>Sisa Tagihan</span><b>${rp(sisa)}</b></div>
+          </div>
+        </section>`;
+    }
+
+    if (d.bukti_pembayaran_url) {
+      const url = d.bukti_pembayaran_url;
+      const isImg = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(url);
+      html += `
+        <section class="pb-det-sec" aria-label="Bukti pembayaran">
+          <div class="pb-det-sec-title"><span>Bukti Pembayaran</span></div>
+          <div class="pb-bukti-card">
+            ${isImg ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="pb-bukti-img" src="${esc(url)}" alt="Bukti pembayaran ${esc(refNo)}" onerror="this.style.display='none'"></a>` : ""}
+            <a class="pb-bukti-link" href="${esc(url)}" target="_blank" rel="noopener">Buka Lampiran Bukti Pembayaran &rarr;</a>
+          </div>
+        </section>`;
+    }
+
+    return html;
+  };
+
+  async function bukaDetail(idPembayaran) {
+    if (!idPembayaran) return;
+    const seq = ++detSeq;
+    detLastId = idPembayaran;
+    $("d-judul").textContent = "Detail Pembayaran";
+    $("d-struk").hidden = true;
+    $("d-body").innerHTML = `<div class="kp-skeleton-stack" aria-busy="true" aria-label="Memuat detail pembayaran">
+      <span class="kp-skeleton kp-skeleton--title" style="height:64px;border-radius:12px"></span>
+      <span class="kp-skeleton kp-skeleton--text"></span>
+      <span class="kp-skeleton kp-skeleton--text" style="width:78%"></span>
+      <span class="kp-skeleton kp-skeleton--text" style="width:62%"></span>
+    </div>`;
+    $("pb-det").hidden = false;
+    document.body.style.overflow = "hidden";
+
+    try {
+      const json = await getJson(`/api/pembayaran/${idPembayaran}`);
+      if (seq !== detSeq || $("pb-det").hidden) return;
+      const d = json.data || {};
+      $("d-body").innerHTML = renderDetailHtml(d);
+      const strukUrl = d.struk_url || `/pembayaran/${idPembayaran}/struk`;
+      $("d-struk").href = strukUrl;
+      $("d-struk").hidden = false;
+    } catch (e) {
+      if (seq !== detSeq || e.unauth || $("pb-det").hidden) return;
+      $("d-body").innerHTML = `<div class="pb-d-err"><b>Gagal memuat detail pembayaran</b>${esc(pesanGalat(e))}<br><button type="button" data-det-retry>Coba Lagi</button></div>`;
+    }
+  }
+
+  const tutupDetail = () => { detSeq++; $("pb-det").hidden = true; document.body.style.overflow = ""; };
 
   /* ---------------------------------------------------------
      Event
@@ -762,7 +947,7 @@ function renderStats(tagihan) {
   function syncTabs() { document.querySelectorAll(".pb-tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === state.tab)); }
   const tutupMenu = () => document.querySelectorAll(".pb-menu").forEach((m) => m.remove());
 
-  document.querySelectorAll(".pb-tab").forEach((b) => b.addEventListener("click", () => { state.tab = b.dataset.tab; state.page = 1; syncTabs(); syncFilterUI(); muatDaftar(); }));
+  document.querySelectorAll(".pb-tab").forEach((b) => b.addEventListener("click", () => { state.tab = b.dataset.tab; state.page = 1; state.all = false; syncTabs(); syncFilterUI(); muatDaftar(); }));
   // Panel Filter berisi dropdown (default tertutup; badge muncul bila ada filter yang diterapkan).
   // Isi panel mengikuti tab: Tagihan = Status/Skema/Lantai, Riwayat = Periode/Skema/Lantai.
   // Filter dikirim ke BE (lihat filterBE); daftar dimuat ulang saat Terapkan / Reset.
@@ -802,10 +987,11 @@ function renderStats(tagihan) {
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { syncSelects(); setOpen(false); btn.focus(); } });
     syncFilterUI();
   })();
-  $("pb-q").addEventListener("input", () => { state.page = 1; render(); });
+  $("pb-q").addEventListener("input", () => { state.page = 1; state.all = false; render(); });
+  $("pb-toggle-all")?.addEventListener("click", () => {
+    state.all = !state.all; state.page = 1; render();
+  });
   $("pb-pager").addEventListener("click", (e) => {
-    const all = e.target.closest("button[data-all]");
-    if (all) { state.all = true; state.page = 1; render(); return; }
     const b = e.target.closest("button[data-p]");
     if (b && !b.disabled) { state.all = false; state.page = Number(b.dataset.p); render(); }
   });
@@ -825,7 +1011,7 @@ function renderStats(tagihan) {
     if (!it) return;
     const act = b.dataset.act;
     if (act === "bayar") bayar(it);
-    // "detail" (tab Riwayat): tombol tampil, isi detail dikerjakan kemudian.
+    else if (act === "detail") bukaDetail(it.id);
   });
   document.addEventListener("click", tutupMenu);
 
@@ -862,6 +1048,7 @@ function renderStats(tagihan) {
 
   // Detail
   $("d-x").addEventListener("click", tutupDetail); $("d-tutup").addEventListener("click", tutupDetail);
+  $("d-body").addEventListener("click", (e) => { if (e.target.closest("[data-det-retry]") && detLastId) bukaDetail(detLastId); });
   $("pb-det").addEventListener("mousedown", (e) => { if (e.target === $("pb-det")) tutupDetail(); });
 
   document.addEventListener("keydown", (e) => {

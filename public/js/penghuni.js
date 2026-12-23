@@ -204,16 +204,48 @@
       $("pg-rows").innerHTML = slice.map((r, i) => rowHtml(r, start + i + 1)).join("");
     }
 
-    // Info jumlah
+    // Info jumlah + text link "Lihat semua"
     const total = list.length, from = total ? start + 1 : 0, to = start + slice.length;
-    $("pg-info").textContent = state.loading || state.error ? "\u00a0" : `Menampilkan ${from}–${to} dari ${total} penyewa`;
+    const naturalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+    const gagal = state.loading || !!state.error;
+    $("pg-info").innerHTML = gagal
+      ? "&nbsp;"
+      : state.showAll
+        ? `Menampilkan semua <b>${total}</b> penyewa`
+        : `Menampilkan <b>${from}–${to}</b> dari <b>${total}</b> penyewa`;
 
-    // Pagination
-    let nav = `<button type="button" data-p="${state.page - 1}" aria-label="Sebelumnya" ${state.page <= 1 ? "disabled" : ""}>${ic("chev-l")}</button>`;
-    for (let p = 1; p <= pages; p++) nav += `<button type="button" data-p="${p}" class="${p === state.page && !state.showAll ? "is-on" : ""}" ${p === state.page && !state.showAll ? 'aria-current="page"' : ""}>${p}</button>`;
-    nav += `<button type="button" class="pager-all" data-all="1" aria-pressed="${state.showAll}">Lihat semua data</button>`;
-    nav += `<button type="button" data-p="${state.page + 1}" aria-label="Berikutnya" ${state.page >= pages ? "disabled" : ""}>${ic("chev-r")}</button>`;
-    $("pg-pager").innerHTML = nav;
+    const btnAll = $("pg-toggle-all");
+    const sepAll = $("pg-sep");
+    if (btnAll) {
+      const sembunyi = gagal || (naturalPages <= 1 && !state.showAll);
+      btnAll.hidden = sembunyi;
+      if (sepAll) sepAll.hidden = sembunyi;
+      btnAll.textContent = state.showAll ? "Kembali ke halaman" : "Lihat semua";
+      btnAll.setAttribute("aria-pressed", String(state.showAll));
+    }
+
+    // Pagination standar di sisi kanan
+    const pageList = (cur, tot) => {
+      if (tot <= 5) return Array.from({ length: tot }, (_, i) => i + 1);
+      const out = [1];
+      if (cur > 3) out.push("...");
+      for (let p = Math.max(2, cur - 1); p <= Math.min(tot - 1, cur + 1); p++) out.push(p);
+      if (cur < tot - 2) out.push("...");
+      out.push(tot);
+      return out;
+    };
+
+    if (gagal) {
+      $("pg-pager").innerHTML = "";
+    } else {
+      let nav = `<button type="button" data-p="${state.page - 1}" aria-label="Sebelumnya" ${state.page <= 1 ? "disabled" : ""}>${ic("chev-l")}</button>`;
+      for (const item of pageList(state.page, pages)) {
+        if (item === "...") nav += '<span class="pager-dots" aria-hidden="true">&hellip;</span>';
+        else nav += `<button type="button" data-p="${item}" class="${item === state.page ? "is-on" : ""}" ${item === state.page ? 'aria-current="page"' : ""}>${item}</button>`;
+      }
+      nav += `<button type="button" data-p="${state.page + 1}" aria-label="Berikutnya" ${state.page >= pages ? "disabled" : ""}>${ic("chev-r")}</button>`;
+      $("pg-pager").innerHTML = nav;
+    }
   }
 
   /* ---------------------------------------------------------
@@ -651,8 +683,10 @@
   $("f-q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.page = 1; state.showAll = false; renderTable(); }, 150); });
   initFilterPanel();
 
+  $("pg-toggle-all")?.addEventListener("click", () => {
+    state.showAll = !state.showAll; state.page = 1; renderTable();
+  });
   $("pg-pager").addEventListener("click", (e) => {
-    if (e.target.closest("button[data-all]")) { state.showAll = true; state.page = 1; renderTable(); return; }
     const b = e.target.closest("button[data-p]");
     if (b && !b.disabled) { state.showAll = false; state.page = Number(b.dataset.p); renderTable(); }
   });

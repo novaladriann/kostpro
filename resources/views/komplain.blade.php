@@ -457,7 +457,13 @@
                             :class="{ 'kp-stepper--rejected': detailModal.status === 'ditolak' }"
                             aria-label="Progres penanganan komplain"
                         >
-                            <li class="kp-step is-done">
+                            <li
+                                class="kp-step is-done"
+                                :class="{
+                                    'is-line-rejected': detailModal.status === 'ditolak',
+                                    'is-line-done': detailModal.status === 'diproses' || detailModal.status === 'selesai'
+                                }"
+                            >
                                 <span class="kp-step-dot" aria-hidden="true">1</span>
                                 <span class="kp-step-body">
                                     <b>Dilaporkan</b>
@@ -479,7 +485,7 @@
                                 <li
                                     class="kp-step"
                                     :class="{
-                                        'is-done': detailModal.status === 'selesai',
+                                        'is-done is-line-done': detailModal.status === 'selesai',
                                         'is-active': detailModal.status === 'diproses',
                                         'is-pending': detailModal.status === 'baru'
                                     }"

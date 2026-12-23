@@ -14,6 +14,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 2,
                 'id_penghuni' => 2,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2020-07-13',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -25,6 +26,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 4,
                 'id_penghuni' => 3,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2024-08-25',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -36,6 +38,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 5,
                 'id_penghuni' => 4,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2026-08-22',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -47,6 +50,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 5,
                 'id_penghuni' => 5,
+                'penyewa_utama' => false,
                 'tanggal_mulai' => '2026-08-22',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -58,6 +62,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 6,
                 'id_penghuni' => 6,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2026-08-17',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -69,6 +74,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 8,
                 'id_penghuni' => 7,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2026-08-15',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -80,6 +86,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 8,
                 'id_penghuni' => 8,
+                'penyewa_utama' => false,
                 'tanggal_mulai' => '2026-08-15',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -91,6 +98,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 12,
                 'id_penghuni' => 9,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2025-08-20',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -102,6 +110,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 12,
                 'id_penghuni' => 10,
+                'penyewa_utama' => false,
                 'tanggal_mulai' => '2025-08-20',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -113,6 +122,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 13,
                 'id_penghuni' => 11,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2024-08-25',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -124,6 +134,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 13,
                 'id_penghuni' => 12,
+                'penyewa_utama' => false,
                 'tanggal_mulai' => '2024-08-25',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -135,6 +146,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 22,
                 'id_penghuni' => 13,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2026-09-30',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',
@@ -146,6 +158,7 @@ class PenghunianSeeder extends Seeder
             [
                 'id_kamar' => 23,
                 'id_penghuni' => 14,
+                'penyewa_utama' => true,
                 'tanggal_mulai' => '2025-08-20',
                 'tanggal_selesai' => null,
                 'status' => 'aktif',

@@ -35,6 +35,7 @@
         <symbol id="pb-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
         <symbol id="pb-cash" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6.5 12.5h.01M17.5 12.5h.01"/></symbol>
         <symbol id="pb-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+        <symbol id="pb-printer" viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
     </svg>
 
     <div class="pb">
@@ -173,7 +174,11 @@
         </section>
 
         <footer class="pb-foot">
-            <span id="pb-count">&nbsp;</span>
+            <div class="pb-foot-left">
+                <span id="pb-count">&nbsp;</span>
+                <span class="pb-foot-sep" id="pb-sep" aria-hidden="true" hidden>&middot;</span>
+                <button type="button" class="pb-all-link" id="pb-toggle-all" hidden>Lihat semua</button>
+            </div>
             <nav class="pb-pager" id="pb-pager" aria-label="Halaman"></nav>
         </footer>
     </div>
@@ -309,8 +314,12 @@
                 <button type="button" class="pb-x" id="d-x" aria-label="Tutup"><svg class="i"><use href="#pb-x"/></svg></button>
             </div>
             <div class="pb-m-body" id="d-body"></div>
-            <div class="pb-m-foot">
+            <div class="pb-m-foot pb-m-foot--det">
                 <button type="button" class="pb-btn-ghost" id="d-tutup">Tutup</button>
+                <a class="pb-btn-dark pb-btn-struk" id="d-struk" href="#" target="_blank" rel="noopener" hidden>
+                    <svg class="i" aria-hidden="true"><use href="#pb-printer"/></svg>
+                    <span>Cetak Struk (PDF)</span>
+                </a>
             </div>
         </div>
     </div>

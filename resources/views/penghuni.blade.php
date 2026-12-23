@@ -133,7 +133,11 @@
 
         {{-- Info jumlah + pagination --}}
         <footer class="pg-foot">
-            <span id="pg-info">&nbsp;</span>
+            <div class="pg-foot-left">
+                <span id="pg-info">&nbsp;</span>
+                <span class="pg-foot-sep" id="pg-sep" aria-hidden="true" hidden>&middot;</span>
+                <button type="button" class="pg-all-link" id="pg-toggle-all" hidden>Lihat semua</button>
+            </div>
             <nav class="pager" id="pg-pager" aria-label="Halaman"></nav>
         </footer>
     </div>
