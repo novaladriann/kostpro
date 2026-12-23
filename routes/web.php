@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PengaturanSewaController;
+use App\Http\Controllers\PortalPenghuniController;
 
 /*
 |--------------------------------------------------------------------------
@@ -102,9 +103,11 @@ Route::middleware(['auth', 'pemilik'])->group(function () {
 
 Route::middleware(['auth', 'penghuni'])->group(function () {
 
-    Route::get('/penghuni/dashboard', function () {
-        return view('penghuni.dashboard');
-    })->name('penghuni.dashboard');
+    Route::get('/penghuni/dashboard', [PortalPenghuniController::class, 'dashboard'])
+        ->name('penghuni.dashboard');
+
+    Route::post('/penghuni/komplain', [PortalPenghuniController::class, 'storeKomplain'])
+        ->name('penghuni.komplain.store');
 
     Route::get('/penghuni/{id}', [PenghuniController::class, 'show'])
         ->name('penghuni.show');
