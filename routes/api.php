@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KamarController;
+use App\Http\Controllers\KomplainController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PembayaranController;
@@ -108,6 +109,20 @@ Route::middleware('api.contract')->group(function () {
 
         // Verifikasi atau penolakan pembayaran
         Route::patch('/pembayaran/{id}/status', [PembayaranController::class, 'updateStatus'])
+            ->whereNumber('id');
+
+        // =========================
+        // KOMPLAIN & KERUSAKAN
+        // =========================
+        Route::get('/komplain', [KomplainController::class, 'index']);
+        Route::post('/komplain', [KomplainController::class, 'store']);
+        Route::get('/komplain/{id}', [KomplainController::class, 'show'])
+            ->whereNumber('id');
+        Route::put('/komplain/{id}', [KomplainController::class, 'update'])
+            ->whereNumber('id');
+        Route::patch('/komplain/{id}/status', [KomplainController::class, 'updateStatus'])
+            ->whereNumber('id');
+        Route::delete('/komplain/{id}', [KomplainController::class, 'destroy'])
             ->whereNumber('id');
     });
 });

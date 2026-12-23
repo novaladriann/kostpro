@@ -1,7 +1,747 @@
-/* ==========================================================================
-   Halaman Komplain & Kerusakan (masih dalam pengembangan)
-   Tulisan placeholder diletakkan di tengah isi halaman
-   ========================================================================== */
-.dev-card { display: grid; place-items: center; min-height: calc(100vh - 260px); margin-top: 20px; padding: 32px 20px; border: 1px solid #E2E8F0; border-radius: 16px; background: #FFFFFF; text-align: center; }
-.dev-text { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 22px; font-weight: 800; line-height: 1.3; color: #0B1C30; }
-@media (min-width: 768px) { .dev-text { font-size: 30px; } }
+/* =========================================================
+   HALAMAN KOMPLAIN & KERUSAKAN — public/css/komplain.css
+   Memakai design tokens dari public/css/dashboard.css
+   Responsif: mobile card list (< 960px) | desktop table (>= 960px)
+========================================================= */
+
+.km {
+    display: grid;
+    gap: 18px;
+}
+
+/* ---------- Header ---------- */
+.km .page-head.page-head--plain {
+    margin-top: 4px;
+    align-items: center;
+}
+
+.km .page-head--plain .tile {
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.km-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: var(--green);
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 105, 72, .18);
+    transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
+}
+
+.km-btn-primary:hover:not(:disabled) {
+    background: var(--green-d);
+}
+
+.km-btn-primary:active:not(:disabled) {
+    transform: scale(.985);
+}
+
+.km-btn-primary:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.km-btn-primary .i {
+    width: 17px;
+    height: 17px;
+}
+
+.km-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.km-btn-secondary:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: #CBD5E1;
+}
+
+.km-btn-secondary:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.km-btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+    background: var(--red-dark);
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
+}
+
+.km-btn-danger:hover:not(:disabled) {
+    background: #9B002C;
+}
+
+.km-btn-danger:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+/* ---------- Bar Ringkasan KPI Interaktif ---------- */
+.km-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (min-width: 960px) {
+    .km-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+.km-kpi {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    box-shadow: var(--shadow-xs);
+    text-align: left;
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.km-kpi:hover {
+    border-color: #CBD5E1;
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+.km-kpi.is-active {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0, 105, 72, .12), var(--shadow-xs);
+}
+
+.km-kpi-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.km-kpi-value {
+    display: block;
+    margin-top: 6px;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.km-kpi-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--muted-2);
+}
+
+.km-kpi-ico {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    color: var(--ink-2);
+    flex-shrink: 0;
+}
+
+.km-kpi--baru .km-kpi-ico {
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+
+.km-kpi--diproses .km-kpi-ico {
+    background: var(--amber-soft);
+    color: var(--amber);
+}
+
+.km-kpi--selesai .km-kpi-ico {
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+.km-kpi--baru.is-active .km-kpi-value { color: #1E40AF; }
+.km-kpi--diproses.is-active .km-kpi-value { color: #92400E; }
+.km-kpi--selesai.is-active .km-kpi-value { color: var(--green); }
+
+/* ---------- Toolbar Filter & Pencarian ---------- */
+.km-toolbar {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px;
+}
+
+@media (min-width: 960px) {
+    .km-toolbar {
+        grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(135px, 1fr)) auto;
+        align-items: center;
+    }
+}
+
+.km-search {
+    position: relative;
+}
+
+.km-search .i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 17px;
+    height: 17px;
+    color: var(--muted-2);
+    pointer-events: none;
+}
+
+.km-input,
+.km-select,
+.km-textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.km-search .km-input {
+    padding-left: 38px;
+}
+
+.km-textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.km-input:hover,
+.km-select:hover,
+.km-textarea:hover {
+    border-color: #CBD5E1;
+}
+
+.km-input:focus,
+.km-select:focus,
+.km-textarea:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0, 105, 72, .14);
+}
+
+.km-selects-reset {
+    display: contents;
+}
+
+/* ---------- Error Banner & Skeleton ---------- */
+.km-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #FECDD3;
+    border-radius: var(--radius-md);
+    background: var(--red-soft);
+    color: var(--red-dark);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.km-skeleton-list {
+    display: grid;
+    gap: 10px;
+    padding: 18px;
+}
+
+.km-skeleton-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 90px 100px 110px;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-2);
+}
+
+.km-skeleton-row:last-child {
+    border-bottom: 0;
+}
+
+@media (max-width: 959px) {
+    .km-skeleton-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+
+/* ---------- Tabel Desktop (>= 960px) ---------- */
+.km-table-card {
+    overflow: hidden;
+}
+
+.km-table-wrap {
+    display: none;
+    overflow-x: auto;
+}
+
+.km-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.km-table thead th {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-2);
+    background: #F8FAFC;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.km-table tbody tr {
+    border-bottom: 1px solid var(--line-2);
+    transition: background var(--dur-fast) var(--ease-out);
+}
+
+.km-table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.km-table tbody tr:hover {
+    background: #F8FAFC;
+}
+
+.km-table tbody td {
+    padding: 14px 16px;
+    vertical-align: top;
+    color: var(--ink);
+}
+
+.km-room-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.km-room-pill {
+    display: inline-grid;
+    place-items: center;
+    min-width: 42px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background: var(--green-soft);
+    color: var(--green-d);
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.km-room-meta b {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.km-room-meta small {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.km-title-cell b {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.35;
+}
+
+.km-title-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+}
+
+.km-cat {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.km-desc-preview {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.km-date-cell {
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--ink-2);
+}
+
+.km-date-cell small {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--green);
+    font-weight: 600;
+}
+
+.km-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.km-btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.km-btn-action:hover {
+    background: var(--green-soft);
+    border-color: #A7F3D0;
+    color: var(--green-d);
+}
+
+.km-btn-action .i {
+    width: 15px;
+    height: 15px;
+}
+
+.km-btn-icon-danger {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--muted);
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.km-btn-icon-danger:hover {
+    background: var(--red-soft);
+    border-color: #FECDD3;
+    color: var(--red-dark);
+}
+
+.km-btn-icon-danger .i {
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Kartu Mobile (< 960px) ---------- */
+.km-cards {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+}
+
+.km-card {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+    background: var(--white);
+}
+
+.km-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.km-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.35;
+}
+
+.km-card-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.km-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.km-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-2);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+@media (min-width: 960px) {
+    .km-table-wrap {
+        display: block;
+    }
+
+    .km-cards {
+        display: none;
+    }
+}
+
+/* ---------- Pagination ---------- */
+.km-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line-2);
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.km-page-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---------- Modal Alpine.js ---------- */
+.km-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(11, 28, 48, .48);
+    backdrop-filter: blur(2px);
+    overflow-y: auto;
+}
+
+.km-modal-box {
+    width: 100%;
+    max-width: 540px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    box-shadow: var(--shadow-lg);
+}
+
+.km-modal-box--sm {
+    max-width: 420px;
+}
+
+.km-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line-2);
+}
+
+.km-modal-head h2 {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.km-modal-head p {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.km-modal-body {
+    display: grid;
+    gap: 14px;
+    padding: 18px 20px;
+}
+
+.km-modal-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px 18px;
+    border-top: 1px solid var(--line-2);
+    background: #F8FAFC;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.km-field {
+    display: grid;
+    gap: 6px;
+}
+
+.km-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.km-req {
+    color: var(--red-dark);
+}
+
+.km-field-grid {
+    display: grid;
+    gap: 12px;
+}
+
+@media (min-width: 520px) {
+    .km-field-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.km-field-error {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--red-dark);
+}
+
+.km-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+    background: #F8FAFC;
+}
+
+.km-detail-item small {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted-2);
+}
+
+.km-detail-item b {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.km-detail-desc {
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+    background: var(--white);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    white-space: pre-line;
+}
+
+.km-delete-text {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .km-btn-primary,
+    .km-btn-secondary,
+    .km-btn-danger,
+    .km-kpi,
+    .km-input,
+    .km-select,
+    .km-textarea,
+    .km-table tbody tr,
+    .km-btn-action,
+    .km-btn-icon-danger {
+        transition: none !important;
+    }
+}
