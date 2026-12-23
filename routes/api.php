@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KamarController;
 use App\Http\Controllers\KomplainController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\PenghuniAccountController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PembayaranController;
@@ -43,6 +44,10 @@ Route::middleware('api.contract')->group(function () {
         Route::put('/penghuni/{id}', [PenghuniController::class, 'update'])
             ->whereNumber('id');
         Route::delete('/penghuni/{id}', [PenghuniController::class, 'destroy'])
+            ->whereNumber('id');
+        Route::post('/penghuni/{id}/akun', [PenghuniAccountController::class, 'store'])
+            ->whereNumber('id');
+        Route::post('/penghuni/{id}/akun/reset-password', [PenghuniAccountController::class, 'resetPassword'])
             ->whereNumber('id');
 
         // =========================

@@ -45,10 +45,13 @@
     }
     const nama = p.penghuni?.nama_penghuni ?? "-";
     const hp = p.penghuni?.no_telepon || "";
+    const email = p.penghuni?.user?.email || p.penghuni?.email || "";
+    const userId = p.penghuni?.user_id ? Number(p.penghuni.user_id) : null;
     const mulai = p.tanggal_mulai ? String(p.tanggal_mulai).slice(0, 10) : "";
     return {
       id: p.id_penghunian, id_penghuni: p.id_penghuni, id_kamar: p.id_kamar,
-      nama, hp, mulai, selesai: p.tanggal_selesai ? String(p.tanggal_selesai).slice(0, 10) : "",
+      nama, hp, email, user_id: userId, has_account: Boolean(userId),
+      mulai, selesai: p.tanggal_selesai ? String(p.tanggal_selesai).slice(0, 10) : "",
       no_kamar: noKamar, lantai: Number(p.kamar?.lantai) || (noKamar ? lantaiDariNomor(noKamar) : ""),
       status: String(p.status || "aktif").toLowerCase(), // aktif | selesai
       utama: !!Number(utama),
@@ -148,16 +151,25 @@
 
   function rowHtml(r, no) {
     const aktif = r.status === "aktif";
+    const akunBadge = r.has_account
+      ? `<span class="kp-badge kp-badge--lunas pg-portal-badge" title="${esc(r.email ? "Akun portal aktif: " + r.email : "Akun portal aktif")}">Akun Aktif</span>`
+      : `<span class="kp-badge kp-badge--neutral pg-portal-badge">Belum Ada Akun</span>`;
+    const akunLabel = r.has_account ? `Reset Sandi ${r.nama}` : `Buat Akun Portal ${r.nama}`;
+    const akunTitle = r.has_account ? "Reset Sandi Portal" : "Buat Akun Portal";
     return `<tr data-id="${r.id}">
       <td class="no">${no}</td>
-      <td class="nama">${esc(r.nama)}</td>
+      <td class="nama">
+        <span class="pg-nama-txt">${esc(r.nama)}</span>
+        <div class="pg-nama-meta">${akunBadge}</div>
+      </td>
       <td class="kamar">${esc(fmtNo(r.no_kamar))}${r.lantai ? ` (Lt. ${esc(r.lantai)})` : ""}</td>
       <td class="hp">${r.hp ? esc(fmtHp(r.hp)) : '<span class="empty">Belum diisi</span>'}</td>
       <td class="tgl">${r.mulai ? esc(tgl(r.mulai)) : '<span class="empty">Belum diisi</span>'}</td>
       <td class="ta-c">${peranPill(r)}</td>
       <td class="ta-c">${statusPill(r)}</td>
       <td class="aksi-td"><div class="aksi">
-        <button type="button" data-act="ubah" aria-label="Ubah ${esc(r.nama)}">${ic("edit")}</button>
+        <button type="button" data-act="ubah" title="Ubah data penyewa" aria-label="Ubah ${esc(r.nama)}">${ic("edit")}</button>
+        <button type="button" data-act="akun" class="aksi-key ${r.has_account ? "is-active" : ""}" title="${akunTitle}" aria-label="${esc(akunLabel)}">${ic("key")}</button>
         ${aktif ? `<button type="button" data-act="menu" aria-label="Menu lainnya" aria-haspopup="menu">${ic("dots")}</button>` : `<span style="width:24px"></span>`}
       </div></td>
     </tr>`;
@@ -529,6 +541,45 @@
     } else {
       link.hidden = true;
     }
+
+    renderEditAkun(row);
+  }
+
+  function renderEditAkun(row) {
+    const box = $("e-akun-box");
+    if (!box || !row) return;
+    if (row.has_account) {
+      box.innerHTML = `
+        <div class="pa-card-info">
+          <span class="kp-badge kp-badge--lunas">Akun Aktif</span>
+          <small class="pa-card-sub">${esc(row.email || "Terhubung ke Portal Penghuni")}</small>
+        </div>
+        <button type="button" class="pa-card-btn pa-card-btn--reset" id="e-btn-akun">
+          ${ic("key")}<span>Reset Sandi</span>
+        </button>`;
+    } else {
+      box.innerHTML = `
+        <div class="pa-card-info">
+          <span class="kp-badge kp-badge--neutral">Belum Ada Akun</span>
+          <small class="pa-card-sub">Penyewa belum memiliki akun login Portal Penghuni.</small>
+        </div>
+        <button type="button" class="pa-card-btn pa-card-btn--create" id="e-btn-akun">
+          ${ic("key")}<span>Buat Akun Portal</span>
+        </button>`;
+    }
+  }
+
+  function openAccountModal(row) {
+    if (!row) return;
+    window.dispatchEvent(new CustomEvent("kostpro:open-account-modal", {
+      detail: {
+        id_penghuni: row.id_penghuni,
+        nama: row.nama,
+        no_kamar: fmtNo(row.no_kamar),
+        email: row.email || "",
+        has_account: Boolean(row.has_account),
+      },
+    }));
   }
 
   const renderModal = (m) => { renderPick(m); (m === modals.add ? renderAdd : renderEdit)(); };
@@ -700,19 +751,50 @@
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const tr = b.closest("tr"), id = Number(tr.dataset.id), act = b.dataset.act;
+    const row = state.rows.find((r) => r.id === id);
     closeMenus();
     if (act === "menu") {
       e.stopPropagation();
       const m = document.createElement("div");
       m.className = "menu"; m.setAttribute("role", "menu");
-      m.innerHTML = '<button type="button" role="menuitem" data-end>Akhiri penghunian</button>';
+      const akunLabel = row?.has_account ? "Reset Sandi Portal" : "Buat Akun Portal";
+      m.innerHTML = `<button type="button" role="menuitem" data-akun>${akunLabel}</button><button type="button" role="menuitem" data-end>Akhiri penghunian</button>`;
+      m.querySelector("[data-akun]").addEventListener("click", () => { closeMenus(); openAccountModal(row); });
       m.querySelector("[data-end]").addEventListener("click", () => { closeMenus(); akhiri(id); });
       b.parentElement.appendChild(m);
-    } else {
-      if (act === "ubah") openEdit(id);
+    } else if (act === "akun") {
+      openAccountModal(row);
+    } else if (act === "ubah") {
+      openEdit(id);
     }
   });
   document.addEventListener("click", closeMenus);
+
+  $("e-akun-box")?.addEventListener("click", (e) => {
+    if (e.target.closest("#e-btn-akun") && modals.edit.row) {
+      openAccountModal(modals.edit.row);
+    }
+  });
+
+  window.addEventListener("kostpro:account-updated", (e) => {
+    const detail = e.detail || {};
+    const targetId = Number(detail.id_penghuni);
+    if (!targetId) return;
+    state.rows.forEach((r) => {
+      if (r.id_penghuni === targetId) {
+        r.user_id = Number(detail.user_id) || r.user_id;
+        r.email = detail.email || r.email;
+        r.has_account = true;
+      }
+    });
+    renderTable();
+    if (modals.edit.row && modals.edit.row.id_penghuni === targetId) {
+      modals.edit.row.user_id = Number(detail.user_id) || modals.edit.row.user_id;
+      modals.edit.row.email = detail.email || modals.edit.row.email;
+      modals.edit.row.has_account = true;
+      renderEditAkun(modals.edit.row);
+    }
+  });
 
   $("btn-tambah").addEventListener("click", openAdd);
 
@@ -743,12 +825,228 @@
   $("pk").addEventListener("mousedown", (e) => { if (e.target === $("pk")) tutupKonfirmasi(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    const pa = $("pa");
+    if (pa && window.getComputedStyle(pa).display !== "none") return;
     if (!$("pk").hidden) tutupKonfirmasi();
     Object.values(modals).forEach((m) => {
       if (m.root().hidden) return;
       if (!$(m.p + "-list").hidden) toggleList(m, false); else close(m);
     });
   });
+
+  window.penghuniAccountModal = function () {
+    return {
+      open: false,
+      mode: "create",
+      tenant: null,
+      email: "",
+      password: "",
+      submitting: false,
+      formError: "",
+      fieldErrors: { email: "", password: "" },
+      result: null,
+      copied: false,
+      copyTimer: null,
+
+      get modalTitle() {
+        if (this.result) {
+          return this.result.isReset ? "Kata Sandi Berhasil Direset" : "Akun Portal Berhasil Dibuat";
+        }
+        return this.mode === "reset" ? "Reset Kata Sandi Portal" : "Buat Akun Portal Penghuni";
+      },
+
+      get tenantSubtitle() {
+        if (!this.tenant) return "";
+        const kamar = this.tenant.no_kamar ? `Kamar ${this.tenant.no_kamar}` : "";
+        return kamar ? `${this.tenant.nama} · ${kamar}` : this.tenant.nama;
+      },
+
+      openModal(detail) {
+        if (!detail?.id_penghuni) return;
+        this.tenant = detail;
+        this.mode = detail.has_account ? "reset" : "create";
+        this.email = detail.email || "";
+        this.password = "";
+        this.submitting = false;
+        this.formError = "";
+        this.fieldErrors = { email: "", password: "" };
+        this.result = null;
+        this.copied = false;
+        this.open = true;
+        document.body.style.overflow = "hidden";
+        if (this.mode === "create") {
+          this.$nextTick(() => this.$refs.emailInput?.focus());
+        }
+      },
+
+      close() {
+        if (this.submitting) return;
+        this.open = false;
+        clearTimeout(this.copyTimer);
+        if ($("pm")?.hidden && $("pe")?.hidden) {
+          document.body.style.overflow = "";
+        }
+      },
+
+      parseErrors(json) {
+        const details = json?.error?.details || json?.errors || {};
+        this.fieldErrors = {
+          email: Array.isArray(details.email) ? details.email[0] : (details.email || ""),
+          password: Array.isArray(details.password) ? details.password[0] : (details.password || ""),
+        };
+        this.formError = (!this.fieldErrors.email && !this.fieldErrors.password)
+          ? (json?.message || json?.error?.message || "Permintaan gagal diproses. Coba lagi.")
+          : "";
+      },
+
+      async submitCreate() {
+        if (this.submitting || !this.tenant) return;
+        const emailVal = this.email.trim();
+        this.formError = "";
+        this.fieldErrors = { email: "", password: "" };
+
+        if (!emailVal) {
+          this.fieldErrors.email = "Email wajib diisi.";
+          this.$refs.emailInput?.focus();
+          return;
+        }
+        if (this.password && this.password.length < 8) {
+          this.fieldErrors.password = "Kata sandi minimal 8 karakter.";
+          return;
+        }
+
+        this.submitting = true;
+        try {
+          const body = { email: emailVal };
+          if (this.password) body.password = this.password;
+
+          const res = await pgFetch(`/api/penghuni/${this.tenant.id_penghuni}/akun`, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+            },
+            body: JSON.stringify(body),
+          }, 20000);
+
+          if (res.status === 401) {
+            localStorage.removeItem("token");
+            location.href = "/login";
+            return;
+          }
+
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            this.parseErrors(json);
+            return;
+          }
+
+          const data = json.data || {};
+          this.result = {
+            email: data.email || emailVal,
+            temporary_password: data.temporary_password || "",
+            isReset: false,
+          };
+          window.dispatchEvent(new CustomEvent("kostpro:account-updated", {
+            detail: {
+              id_penghuni: this.tenant.id_penghuni,
+              user_id: data.user_id,
+              email: this.result.email,
+            },
+          }));
+          window.KostProUI?.toast(json.message || "Akun portal penghuni berhasil dibuat.", "success");
+        } catch (err) {
+          this.formError = err?.isTimeout || err?.name === "AbortError"
+            ? "Server terlalu lama merespons. Coba lagi."
+            : "Koneksi terputus. Periksa jaringan Anda lalu coba lagi.";
+        } finally {
+          this.submitting = false;
+        }
+      },
+
+      async submitReset() {
+        if (this.submitting || !this.tenant) return;
+        this.formError = "";
+        this.fieldErrors = { email: "", password: "" };
+
+        if (this.password && this.password.length < 8) {
+          this.fieldErrors.password = "Kata sandi minimal 8 karakter.";
+          return;
+        }
+
+        this.submitting = true;
+        try {
+          const body = this.password ? { password: this.password } : {};
+          const res = await pgFetch(`/api/penghuni/${this.tenant.id_penghuni}/akun/reset-password`, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+            },
+            body: JSON.stringify(body),
+          }, 20000);
+
+          if (res.status === 401) {
+            localStorage.removeItem("token");
+            location.href = "/login";
+            return;
+          }
+
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            this.parseErrors(json);
+            return;
+          }
+
+          const data = json.data || {};
+          this.result = {
+            email: data.email || this.tenant.email || "",
+            temporary_password: data.temporary_password || "",
+            isReset: true,
+          };
+          window.KostProUI?.toast(json.message || "Kata sandi berhasil direset.", "success");
+        } catch (err) {
+          this.formError = err?.isTimeout || err?.name === "AbortError"
+            ? "Server terlalu lama merespons. Coba lagi."
+            : "Koneksi terputus. Periksa jaringan Anda lalu coba lagi.";
+        } finally {
+          this.submitting = false;
+        }
+      },
+
+      async copyCredentials() {
+        if (!this.result) return;
+        const text = [
+          "Akun Portal KOSTPRO",
+          `Email: ${this.result.email}`,
+          `Kata Sandi Sementara: ${this.result.temporary_password}`,
+        ].join("\n");
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          this.copied = true;
+          clearTimeout(this.copyTimer);
+          this.copyTimer = setTimeout(() => { this.copied = false; }, 2500);
+          window.KostProUI?.toast("Kredensial berhasil disalin", "success");
+        } catch (_) {
+          window.KostProUI?.toast("Gagal menyalin otomatis. Silakan salin teks secara manual.", "warning");
+        }
+      },
+    };
+  };
 
   refresh();
 })();

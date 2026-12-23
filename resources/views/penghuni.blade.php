@@ -34,6 +34,8 @@
         <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
         <symbol id="i-link2" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
         <symbol id="i-user-plus2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6M19 8v6M16 11h6"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
     </svg>
 
     <div class="pg">
@@ -282,6 +284,11 @@
                     </div>
                 </section>
 
+                <section class="pm-sec" id="e-akun-sec">
+                    <h3><span class="pm-num">4</span>Akun Portal Penghuni</h3>
+                    <div class="pa-card" id="e-akun-box"></div>
+                </section>
+
                 <p class="pm-error" id="e-error" role="alert" hidden></p>
             </div>
 
@@ -304,6 +311,173 @@
                 <div class="shortcut-act">
                     <button type="button" class="shortcut-btn shortcut-btn--ghost" id="k-selesai">Tutup</button>
                     <a class="shortcut-btn shortcut-btn--main" id="k-dp" href="{{ url('/pembayaran') }}" hidden>Catat DP sekarang</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== Modal AKUN PORTAL PENGHUNI (Buat Akun 1-Klik & Reset Kata Sandi) ===== --}}
+    <div
+        class="pa-modal"
+        id="pa"
+        x-data="penghuniAccountModal()"
+        x-show="open"
+        x-cloak
+        x-transition:enter="kp-tr-enter"
+        x-transition:enter-start="kp-tr-enter-start"
+        x-transition:enter-end="kp-tr-enter-end"
+        x-transition:leave="kp-tr-leave"
+        x-transition:leave-start="kp-tr-leave-start"
+        x-transition:leave-end="kp-tr-leave-end"
+        @kostpro:open-account-modal.window="openModal($event.detail)"
+        @keydown.escape.window="if (open && !submitting) close()"
+        @mousedown.self="if (!submitting) close()"
+    >
+        <div class="pa-box" role="dialog" aria-modal="true" aria-labelledby="pa-title">
+            <div class="pa-head">
+                <span class="pa-ico" :class="result ? 'pa-ico--ok' : (mode === 'reset' ? 'pa-ico--warn' : '')">
+                    <svg class="i" aria-hidden="true">
+                        <use :href="result ? '#i-tick' : '#i-key'"></use>
+                    </svg>
+                </span>
+                <div class="pa-head-text">
+                    <h2 id="pa-title" x-text="modalTitle"></h2>
+                    <p x-text="tenantSubtitle"></p>
+                </div>
+                <button type="button" class="pm-x" aria-label="Tutup modal akun" :disabled="submitting" @click="close()">
+                    <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
+            </div>
+
+            {{-- Form Buat Akun Portal --}}
+            <form x-show="!result && mode === 'create'" @submit.prevent="submitCreate()" novalidate>
+                <div class="pa-body">
+                    <div class="pa-banner pa-banner--info">
+                        <svg class="i" aria-hidden="true"><use href="#i-info"/></svg>
+                        <span>Akun ini memungkinkan penyewa masuk ke Portal Penghuni KOSTPRO untuk melihat tagihan, mengunduh struk PDF, dan melapor komplain.</span>
+                    </div>
+
+                    <div class="pa-field">
+                        <label for="pa-email">Email Login <i>*</i></label>
+                        <div class="pm-in" :class="{ 'has-err': Boolean(fieldErrors.email) }">
+                            <svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>
+                            <input
+                                type="email"
+                                id="pa-email"
+                                x-ref="emailInput"
+                                x-model="email"
+                                maxlength="100"
+                                placeholder="contoh: nama.penyewa@email.com"
+                                autocomplete="off"
+                                :aria-invalid="Boolean(fieldErrors.email).toString()"
+                                :aria-describedby="fieldErrors.email ? 'pa-email-err' : 'pa-email-help'"
+                                @input="fieldErrors.email = ''; formError = ''"
+                                required
+                            >
+                        </div>
+                        <p class="pm-help err" id="pa-email-err" x-show="fieldErrors.email" x-text="fieldErrors.email"></p>
+                        <p class="pm-help" id="pa-email-help" x-show="!fieldErrors.email">Email ini dipakai penghuni untuk masuk pada halaman login KOSTPRO.</p>
+                    </div>
+
+                    <div class="pa-field">
+                        <label for="pa-pass-create">Kata Sandi Sementara <span class="pa-opt">(Opsional)</span></label>
+                        <div class="pm-in" :class="{ 'has-err': Boolean(fieldErrors.password) }">
+                            <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+                            <input
+                                type="text"
+                                id="pa-pass-create"
+                                x-model="password"
+                                minlength="8"
+                                placeholder="Kosongkan untuk generate otomatis 10 karakter acak"
+                                autocomplete="new-password"
+                                :aria-invalid="Boolean(fieldErrors.password).toString()"
+                                @input="fieldErrors.password = ''; formError = ''"
+                            >
+                        </div>
+                        <p class="pm-help err" x-show="fieldErrors.password" x-text="fieldErrors.password"></p>
+                        <p class="pm-help" x-show="!fieldErrors.password">Minimal 8 karakter jika diisi manual. Kosongkan untuk kata sandi sementara acak.</p>
+                    </div>
+
+                    <p class="pm-error" role="alert" x-show="formError" x-text="formError"></p>
+                </div>
+
+                <div class="pa-foot">
+                    <button type="button" class="pm-btn pm-btn--ghost" :disabled="submitting" @click="close()">Batal</button>
+                    <button type="submit" class="pm-btn pm-btn--main" :disabled="submitting">
+                        <span x-text="submitting ? 'Membuat Akun...' : 'Buat Akun'"></span>
+                    </button>
+                </div>
+            </form>
+
+            {{-- Form Konfirmasi Reset Kata Sandi --}}
+            <form x-show="!result && mode === 'reset'" @submit.prevent="submitReset()" novalidate>
+                <div class="pa-body">
+                    <div class="pa-account-summary">
+                        <span class="pa-summary-label">Email Akun Portal Aktif</span>
+                        <code class="pa-mono" x-text="tenant?.email || '-'"></code>
+                    </div>
+
+                    <div class="pa-banner pa-banner--warn">
+                        <svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>
+                        <span>Kata sandi lama milik penyewa akan langsung tidak berlaku dan diganti dengan kata sandi sementara yang baru.</span>
+                    </div>
+
+                    <div class="pa-field">
+                        <label for="pa-pass-reset">Kata Sandi Baru <span class="pa-opt">(Opsional)</span></label>
+                        <div class="pm-in" :class="{ 'has-err': Boolean(fieldErrors.password) }">
+                            <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+                            <input
+                                type="text"
+                                id="pa-pass-reset"
+                                x-model="password"
+                                minlength="8"
+                                placeholder="Kosongkan untuk generate otomatis 10 karakter acak"
+                                autocomplete="new-password"
+                                :aria-invalid="Boolean(fieldErrors.password).toString()"
+                                @input="fieldErrors.password = ''; formError = ''"
+                            >
+                        </div>
+                        <p class="pm-help err" x-show="fieldErrors.password" x-text="fieldErrors.password"></p>
+                        <p class="pm-help" x-show="!fieldErrors.password">Minimal 8 karakter jika diisi manual. Kosongkan agar sistem membuat kata sandi sementara otomatis.</p>
+                    </div>
+
+                    <p class="pm-error" role="alert" x-show="formError" x-text="formError"></p>
+                </div>
+
+                <div class="pa-foot">
+                    <button type="button" class="pm-btn pm-btn--ghost" :disabled="submitting" @click="close()">Batal</button>
+                    <button type="submit" class="pm-btn pm-btn--main" :disabled="submitting">
+                        <span x-text="submitting ? 'Mereset Sandi...' : 'Reset Kata Sandi'"></span>
+                    </button>
+                </div>
+            </form>
+
+            {{-- Panel Kredensial Sementara (tampil sekali setelah sukses buat/reset) --}}
+            <div x-show="Boolean(result)">
+                <div class="pa-body">
+                    <div class="pa-cred-card">
+                        <div class="pa-cred-row">
+                            <span class="pa-cred-label">Email Login</span>
+                            <code class="pa-mono" x-text="result?.email || '-'"></code>
+                        </div>
+                        <div class="pa-cred-row">
+                            <span class="pa-cred-label">Kata Sandi Sementara</span>
+                            <code class="pa-mono pa-mono--pass" x-text="result?.temporary_password || '-'"></code>
+                        </div>
+                        <button type="button" class="pa-copy-btn" @click="copyCredentials()">
+                            <svg class="i" aria-hidden="true"><use :href="copied ? '#i-tick' : '#i-copy'"/></svg>
+                            <span x-text="copied ? 'Kredensial Tersalin' : 'Salin Kredensial'"></span>
+                        </button>
+                    </div>
+
+                    <div class="pa-banner pa-banner--warn">
+                        <svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>
+                        <span><b>Penting:</b> Kata sandi sementara ini hanya ditampilkan satu kali. Segera salin dan berikan kepada penghuni agar dapat masuk dan mengganti sandinya sendiri.</span>
+                    </div>
+                </div>
+
+                <div class="pa-foot">
+                    <button type="button" class="pm-btn pm-btn--main" @click="close()">Selesai &amp; Tutup</button>
                 </div>
             </div>
         </div>

@@ -11,7 +11,7 @@ class PenghunianService
 {
     public function index(array $filters, array $queryParams = []): array
     {
-        $query = Penghunian::with(['kamar', 'penghuni', 'pembayaran']);
+        $query = Penghunian::with(['kamar', 'penghuni.user:id,email', 'pembayaran']);
 
         if ($this->filled($filters, 'skema')) {
             $query->whereIn('skema_sewa', (array) $filters['skema']);
@@ -198,7 +198,7 @@ class PenghunianService
 
     public function show(int $id): array
     {
-        $penghunian = Penghunian::with(['kamar', 'penghuni', 'pembayaran'])->find($id);
+        $penghunian = Penghunian::with(['kamar', 'penghuni.user:id,email', 'pembayaran'])->find($id);
 
         if (!$penghunian) {
             return $this->fail(404, 'OCCUPANCY_NOT_FOUND', 'Data penghunian tidak ditemukan.');
