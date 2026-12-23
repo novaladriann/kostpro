@@ -12,7 +12,7 @@
   "use strict";
 
   const PER_PAGE = 10; // desain: "Menampilkan 1–10 dari 24 penyewa"
-  const state = { rows: [], rooms: [], tab: "aktif", page: 1, showAll: false, loading: true, error: false };
+  const state = { rows: [], rooms: [], tab: "aktif", page: 1, showAll: false, loading: true, slow: false, error: "" };
   // Filter yang sedang diterapkan -> dikirim ke BE sebagai query string (skema[]=bulanan&lantai[]=2 ...)
   const FILTER_KEYS = ["skema", "status_data", "peran", "lantai"];
   const applied = { skema: [], status_data: [], peran: [], lantai: [] };
@@ -66,8 +66,25 @@
     return str ? "?" + str : "";
   }
 
+  async function pgFetch(url, options = {}, timeoutMs = 12000) {
+    if (window.KostProUI?.fetchWithTimeout) {
+      return window.KostProUI.fetchWithTimeout(url, options, timeoutMs);
+    }
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } catch (err) {
+      if (timedOut) { const e = new Error("timeout"); e.name = "AbortError"; e.isTimeout = true; throw e; }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function loadPenghunian() {
-    const res = await fetch("/api/penghunian?per_page=all", { headers: { Accept: "application/json", ...AUTH } });
+    const res = await pgFetch("/api/penghunian?per_page=all", { headers: { Accept: "application/json", ...AUTH } }, 12000);
     if (res.status === 401) { localStorage.removeItem("token"); location.href = "/login"; return []; }
     if (!res.ok) throw new Error("HTTP " + res.status);
     const rows = (await res.json()).data;
@@ -159,10 +176,13 @@
     const box = $("pg-state");
 
     if (state.loading) {
-      $("pg-rows").innerHTML = ""; box.hidden = false; box.innerHTML = "<b>Memuat data…</b>Mohon tunggu sebentar.";
+      $("pg-rows").innerHTML = "";
+      box.hidden = false;
+      const slowHtml = state.slow ? '<p class="kp-slow-notice" role="status" style="margin-bottom:12px">Masih memuat data, mohon tunggu sebentar...</p>' : "";
+      box.innerHTML = `${slowHtml}<div class="kp-skeleton-stack" aria-busy="true" aria-label="Memuat data penyewa">${Array.from({ length: 4 }, () => '<span class="kp-skeleton kp-skeleton--text"></span>').join("")}</div>`;
     } else if (state.error) {
       $("pg-rows").innerHTML = ""; box.hidden = false;
-      box.innerHTML = '<b>Data penyewa gagal dimuat</b>Periksa koneksi atau coba lagi.<br><button type="button" id="btn-retry">Coba lagi</button>';
+      box.innerHTML = `<b>Data penyewa gagal dimuat</b>${esc(state.error)}<br><button type="button" id="btn-retry">Coba Lagi</button>`;
     } else if (!state.rows.length) {
       $("pg-rows").innerHTML = ""; box.hidden = false;
       if (adaFilter()) {
@@ -228,11 +248,26 @@
   }
 
   async function refresh() {
-    state.loading = true; state.error = false; renderTable();
+    state.loading = true; state.slow = false; state.error = "";
+    $("pg-stats").innerHTML = Array.from({ length: 4 }, () => `
+      <div class="pg-stat" aria-busy="true">
+        <span class="kp-skeleton kp-skeleton--text" style="width:60%;height:12px"></span>
+        <span class="kp-skeleton kp-skeleton--title" style="width:45%;height:24px;margin-top:8px"></span>
+      </div>`).join("");
+    renderTable();
+    const slowTimer = setTimeout(() => {
+      if (state.loading) { state.slow = true; renderTable(); }
+    }, 4000);
     try {
       state.rows = await loadPenghunian();
     } catch (e) {
-      state.error = true; state.rows = [];
+      state.error = e?.isTimeout || e?.name === "AbortError"
+        ? "Server terlalu lama merespons. Periksa koneksi Anda lalu coba lagi."
+        : "Periksa koneksi atau coba lagi.";
+      state.rows = [];
+    } finally {
+      clearTimeout(slowTimer);
+      state.slow = false;
     }
     state.loading = false; renderStats(); renderTable();
   }

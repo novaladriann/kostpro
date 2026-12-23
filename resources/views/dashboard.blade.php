@@ -49,7 +49,7 @@
         </div>
     </section>
 
-    <p class="note" id="note">Data kamar masih contoh. Pembayaran dan komplain menunggu endpoint dari backend.</p>
+    <p class="note" id="note" hidden>Ringkasan operasional KOSTPRO diperbarui langsung dari data kamar aktif.</p>
 
 @endsection
 

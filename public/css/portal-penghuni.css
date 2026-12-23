@@ -58,7 +58,14 @@ body.portal-body {
     background: var(--bg);
     color: var(--ink);
     min-height: 100vh;
+    overflow-x: clip;
+    caret-color: var(--green);
     -webkit-font-smoothing: antialiased;
+}
+
+body.portal-body ::selection {
+    background: #D1FAE5;
+    color: var(--ink);
 }
 
 body.modal-open { overflow: hidden; }
@@ -253,14 +260,7 @@ a { color: inherit; text-decoration: none; }
     position: relative;
     overflow: hidden;
     padding: 20px;
-}
-
-.pp-hero::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 4px;
-    background: var(--green);
+    border-color: #D5EBE0;
 }
 
 .pp-hero-top {
@@ -629,12 +629,116 @@ a { color: inherit; text-decoration: none; }
     white-space: pre-line;
 }
 
+/* ---------- Progress Stepper Komplain ---------- */
+.kp-stepper {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: #F8FAFC;
+}
+
+.kp-stepper--rejected {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-color: var(--red-border);
+    background: #FFF7F8;
+}
+
+.kp-step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+}
+
+.kp-step-dot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--muted);
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.kp-step.is-done .kp-step-dot {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--white);
+}
+
+.kp-step.is-active .kp-step-dot {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    color: var(--amber-text);
+}
+
+.kp-step.is-rejected .kp-step-dot {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--white);
+}
+
+.kp-step-body {
+    min-width: 0;
+}
+
+.kp-step-body b {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+}
+
+.kp-step.is-pending .kp-step-body b {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.kp-step.is-rejected .kp-step-body b {
+    color: var(--red-dark);
+}
+
+.kp-step-body small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+@media (max-width: 520px) {
+    .kp-stepper,
+    .kp-stepper--rejected {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
 .pp-km-note {
     padding: 12px 14px;
     border: 1px solid var(--green-border);
-    border-left: 3px solid var(--green);
     border-radius: 10px;
     background: #F4FCF7;
+}
+
+.pp-km-note--rejected {
+    border-color: var(--red-border);
+    background: var(--red-soft);
+}
+
+.pp-km-note--rejected small {
+    color: var(--red-dark);
 }
 
 .pp-km-note small {
@@ -834,7 +938,6 @@ a { color: inherit; text-decoration: none; }
     gap: 10px;
     padding: 12px 14px;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--green);
     border-radius: var(--radius-md);
     background: var(--white);
     color: var(--ink);
@@ -843,10 +946,10 @@ a { color: inherit; text-decoration: none; }
     line-height: 1.45;
 }
 
-.kp-toast--success { border-left-color: var(--green); }
-.kp-toast--info { border-left-color: var(--blue); }
-.kp-toast--warning { border-left-color: var(--amber); }
-.kp-toast--error { border-left-color: var(--red); }
+.kp-toast--success { border-color: var(--green-border); background: #F4FCF7; color: var(--green-d); }
+.kp-toast--info { border-color: var(--blue-border); background: #F5F8FF; color: var(--blue-text); }
+.kp-toast--warning { border-color: var(--amber-border); background: #FFFBEB; color: var(--amber-text); }
+.kp-toast--error { border-color: var(--red-border); background: var(--red-soft); color: var(--red-dark); }
 .kp-toast-msg { flex: 1; min-width: 0; font-weight: 500; }
 .kp-toast-close {
     display: grid;

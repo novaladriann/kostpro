@@ -68,6 +68,29 @@ function normalizeRoom(k) {
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const fmtTanggal = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split("-"); return d && BULAN[m - 1] ? `${d} ${BULAN[m - 1]} ${y}` : "-"; };
 
+// Wrapper fetch dengan timeout (memakai window.KostProUI.fetchWithTimeout jika sudah siap).
+async function kpFetch(url, options = {}, timeoutMs = 12000) {
+  if (window.KostProUI?.fetchWithTimeout) {
+    return window.KostProUI.fetchWithTimeout(url, options, timeoutMs);
+  }
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } catch (err) {
+    if (timedOut) {
+      const e = new Error("timeout");
+      e.name = "AbortError";
+      e.isTimeout = true;
+      throw e;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Mengambil data kamar dari server dengan menyertakan token autentikasi.
 async function loadRooms() {
   const mode = mockMode();
@@ -78,16 +101,20 @@ async function loadRooms() {
       ({ no_kamar: no, lantai, tipe_kamar: tipe, fasilitas: fas, harga, status, penghuni, jatuh_tempo: tempo, mendesak: !!urgent, catatan: note }));
   }
 
-  // Ambil token dari localStorage
   const token = localStorage.getItem('token') || '';
 
-  const res = await fetch(API_URL, { 
-    headers: { 
+  const res = await kpFetch(API_URL, {
+    headers: {
       Accept: "application/json",
-      "Authorization": `Bearer ${token}` // Menyertakan token agar tidak 401 Unauthorized
-    } 
+      ...(token ? { "Authorization": `Bearer ${token}` } : {})
+    }
   });
-  
+
+  if (res.status === 401) {
+    localStorage.removeItem('token');
+    location.href = '/login';
+    return [];
+  }
   if (!res.ok) throw new Error("HTTP " + res.status);
   const rows = (await res.json()).data;
   if (!Array.isArray(rows)) throw new Error("Format data tidak dikenali");
@@ -106,16 +133,15 @@ async function saveRoom(payload, old) {
       mendesak: busy ? !!old?.mendesak : false, catatan: busy ? old?.catatan : undefined };
   }
 
-  // Ambil token dari localStorage
   const token = localStorage.getItem('token') || '';
 
   const body = { ...payload, id_kost: old?.id_kost ?? kostId };
-  const res = await fetch(old ? `${API_URL}/${old.id}` : API_URL, {
+  const res = await kpFetch(old ? `${API_URL}/${old.id}` : API_URL, {
     method: old ? "PUT" : "POST",
-    headers: { 
-      "Content-Type": "application/json", 
+    headers: {
+      "Content-Type": "application/json",
       Accept: "application/json",
-      "Authorization": `Bearer ${token}` // Menyertakan token agar proses simpan tidak 401 Unauthorized
+      ...(token ? { "Authorization": `Bearer ${token}` } : {})
     },
     body: JSON.stringify(body),
   });

@@ -156,6 +156,9 @@
         <section class="card km-table-card" aria-label="Daftar komplain">
             <!-- Status Loading Skeleton -->
             <div class="km-skeleton-list" x-show="loading" aria-busy="true" aria-label="Memuat data komplain">
+                <p class="kp-slow-notice" role="status" x-show="slowLoading" x-cloak>
+                    Masih memuat data, mohon tunggu sebentar...
+                </p>
                 <template x-for="n in 4" :key="n">
                     <div class="km-skeleton-row">
                         <span class="kp-skeleton kp-skeleton--text"></span>
@@ -448,6 +451,63 @@
 
                 <form @submit.prevent="submitStatus()">
                     <div class="km-modal-body">
+                        <!-- Visual Progress Stepper -->
+                        <ol
+                            class="kp-stepper"
+                            :class="{ 'kp-stepper--rejected': detailModal.status === 'ditolak' }"
+                            aria-label="Progres penanganan komplain"
+                        >
+                            <li class="kp-step is-done">
+                                <span class="kp-step-dot" aria-hidden="true">1</span>
+                                <span class="kp-step-body">
+                                    <b>Dilaporkan</b>
+                                    <small class="num" x-text="formatDate(detailModal.item?.tanggal_lapor)"></small>
+                                </span>
+                            </li>
+
+                            <template x-if="detailModal.status === 'ditolak'">
+                                <li class="kp-step is-rejected" aria-current="step">
+                                    <span class="kp-step-dot" aria-hidden="true">2</span>
+                                    <span class="kp-step-body">
+                                        <b>Ditolak</b>
+                                        <small x-text="detailModal.catatan_penanganan ? 'Alasan tercatat di bawah' : 'Sertakan alasan penolakan'"></small>
+                                    </span>
+                                </li>
+                            </template>
+
+                            <template x-if="detailModal.status !== 'ditolak'">
+                                <li
+                                    class="kp-step"
+                                    :class="{
+                                        'is-done': detailModal.status === 'selesai',
+                                        'is-active': detailModal.status === 'diproses',
+                                        'is-pending': detailModal.status === 'baru'
+                                    }"
+                                    :aria-current="detailModal.status === 'diproses' ? 'step' : false"
+                                >
+                                    <span class="kp-step-dot" aria-hidden="true">2</span>
+                                    <span class="kp-step-body">
+                                        <b>Diproses</b>
+                                        <small x-text="detailModal.status === 'selesai' ? 'Selesai ditangani' : (detailModal.status === 'diproses' ? 'Sedang ditangani' : 'Menunggu antrean')"></small>
+                                    </span>
+                                </li>
+                            </template>
+
+                            <template x-if="detailModal.status !== 'ditolak'">
+                                <li
+                                    class="kp-step"
+                                    :class="detailModal.status === 'selesai' ? 'is-done' : 'is-pending'"
+                                    :aria-current="detailModal.status === 'selesai' ? 'step' : false"
+                                >
+                                    <span class="kp-step-dot" aria-hidden="true">3</span>
+                                    <span class="kp-step-body">
+                                        <b>Selesai</b>
+                                        <small class="num" x-text="detailModal.item?.tanggal_selesai && detailModal.status === 'selesai' ? formatDate(detailModal.item.tanggal_selesai) : (detailModal.status === 'selesai' ? 'Tercatat saat disimpan' : 'Menunggu penyelesaian')"></small>
+                                    </span>
+                                </li>
+                            </template>
+                        </ol>
+
                         <div class="km-detail-grid">
                             <div class="km-detail-item">
                                 <small>Penghuni</small>

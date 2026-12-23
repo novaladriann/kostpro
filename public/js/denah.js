@@ -40,15 +40,46 @@ function renderFloors() {
 
 function showMessage(html) { set("stats", ""); set("tabs", ""); set("floors", `<div class="card state">${html}</div>`); }
 
+function renderDenahSkeleton() {
+  set("stats", Array.from({ length: 4 }, () => `
+    <div class="card stat" aria-busy="true">
+      <div style="flex:1;display:grid;gap:10px">
+        <span class="kp-skeleton kp-skeleton--text" style="width:55%"></span>
+        <span class="kp-skeleton kp-skeleton--title" style="width:40%"></span>
+        <span class="kp-skeleton kp-skeleton--text" style="width:68%"></span>
+      </div>
+    </div>`).join(""));
+  set("floors", `
+    <div id="denah-slow-slot"></div>
+    <div class="rooms" aria-busy="true" aria-label="Memuat daftar kamar">
+      ${Array.from({ length: 6 }, () => `<div class="card" style="padding:20px;display:grid;gap:12px">
+        <span class="kp-skeleton kp-skeleton--title" style="width:55%"></span>
+        <span class="kp-skeleton kp-skeleton--text" style="width:80%"></span>
+        <span class="kp-skeleton kp-skeleton--card" style="height:64px"></span>
+      </div>`).join("")}
+    </div>`);
+}
+
 async function init() {
-  set("floors", `<div class="card state">Memuat data kamar…</div>`);
+  renderDenahSkeleton();
+  const slowTimer = setTimeout(() => {
+    const slot = $("denah-slow-slot");
+    if (slot) slot.innerHTML = `<p class="kp-slow-notice" role="status" style="margin-bottom:12px">Masih memuat data, mohon tunggu sebentar...</p>`;
+  }, 4000);
+
   try {
     rooms = await loadRooms();
   } catch (e) {
-    showMessage(`<b>Data kamar gagal dimuat</b>Periksa koneksi Anda lalu coba lagi.<br><br><button type="button" class="btn-main" id="retry">Coba lagi</button>`);
+    clearTimeout(slowTimer);
+    const msg = e?.isTimeout || e?.name === "AbortError"
+      ? "Server terlalu lama merespons. Periksa koneksi Anda lalu coba lagi."
+      : "Periksa koneksi Anda lalu coba lagi.";
+    showMessage(`<b>Data kamar gagal dimuat</b>${esc(msg)}<br><br><button type="button" class="btn-main" id="retry">Coba Lagi</button>`);
     $("retry").addEventListener("click", init);
     $("btn-add-room").disabled = true;
     return;
+  } finally {
+    clearTimeout(slowTimer);
   }
   $("btn-add-room").disabled = false;
   if (!rooms.length) {

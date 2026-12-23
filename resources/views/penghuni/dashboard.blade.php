@@ -355,9 +355,51 @@
 
                                 <p class="pp-km-desc">{{ $komplain->deskripsi }}</p>
 
+                                @php
+                                    $isRejected = $komplain->status === 'ditolak';
+                                    $isProcessing = $komplain->status === 'diproses';
+                                    $isDone = $komplain->status === 'selesai';
+                                    $tglLaporShort = $komplain->tanggal_lapor?->timezone('Asia/Jakarta')->format('d M Y') ?? '-';
+                                    $tglSelesaiShort = $komplain->tanggal_selesai?->timezone('Asia/Jakarta')->format('d M Y');
+                                @endphp
+                                <ol class="kp-stepper {{ $isRejected ? 'kp-stepper--rejected' : '' }}" aria-label="Progres penanganan komplain">
+                                    <li class="kp-step is-done">
+                                        <span class="kp-step-dot" aria-hidden="true">1</span>
+                                        <span class="kp-step-body">
+                                            <b>Dilaporkan</b>
+                                            <small class="num">{{ $tglLaporShort }}</small>
+                                        </span>
+                                    </li>
+
+                                    @if ($isRejected)
+                                        <li class="kp-step is-rejected" aria-current="step">
+                                            <span class="kp-step-dot" aria-hidden="true">2</span>
+                                            <span class="kp-step-body">
+                                                <b>Ditolak</b>
+                                                <small>{{ !empty($komplain->catatan_penanganan) ? 'Lihat catatan di bawah' : 'Tidak dapat diproses' }}</small>
+                                            </span>
+                                        </li>
+                                    @else
+                                        <li class="kp-step {{ $isDone ? 'is-done' : ($isProcessing ? 'is-active' : 'is-pending') }}" @if ($isProcessing) aria-current="step" @endif>
+                                            <span class="kp-step-dot" aria-hidden="true">2</span>
+                                            <span class="kp-step-body">
+                                                <b>Diproses</b>
+                                                <small>{{ $isDone ? 'Selesai ditangani' : ($isProcessing ? 'Sedang ditangani' : 'Menunggu antrean') }}</small>
+                                            </span>
+                                        </li>
+                                        <li class="kp-step {{ $isDone ? 'is-done' : 'is-pending' }}" @if ($isDone) aria-current="step" @endif>
+                                            <span class="kp-step-dot" aria-hidden="true">3</span>
+                                            <span class="kp-step-body">
+                                                <b>Selesai</b>
+                                                <small class="num">{{ $tglSelesaiShort ?: 'Menunggu penyelesaian' }}</small>
+                                            </span>
+                                        </li>
+                                    @endif
+                                </ol>
+
                                 @if (!empty($komplain->catatan_penanganan))
-                                    <div class="pp-km-note">
-                                        <small>Catatan Penanganan Pemilik</small>
+                                    <div class="pp-km-note {{ $isRejected ? 'pp-km-note--rejected' : '' }}">
+                                        <small>{{ $isRejected ? 'Alasan Penolakan Pemilik' : 'Catatan Penanganan Pemilik' }}</small>
                                         <p>{{ $komplain->catatan_penanganan }}</p>
                                     </div>
                                 @endif

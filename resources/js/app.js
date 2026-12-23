@@ -41,17 +41,15 @@ Alpine.store('toast', {
     },
 });
 
-Alpine.data('kpLogin', (roleLabel) => ({
+Alpine.data('kpLogin', (roleLabel = '') => ({
     showPassword: false,
     submitting: false,
-    defaultLabel: `Masuk Sebagai ${roleLabel}`,
+    defaultLabel: roleLabel ? `Masuk Sebagai ${roleLabel}` : 'Masuk ke KOSTPRO',
     observers: [],
 
     init() {
         const pwInput = document.getElementById('password');
         const submitBtn = document.getElementById('btn-submit');
-        const form = document.getElementById('login-form');
-        const loginRoot = document.getElementById('login');
 
         if (pwInput) {
             this.showPassword = pwInput.type === 'text';
@@ -70,15 +68,6 @@ Alpine.data('kpLogin', (roleLabel) => ({
             btnObserver.observe(submitBtn, { attributes: true, attributeFilter: ['disabled'] });
             this.observers.push(btnObserver);
         }
-
-        // Untuk login penghuni (submit web biasa), aktifkan loading state setelah validasi terlewati.
-        if (form && loginRoot && loginRoot.dataset.role === 'penghuni') {
-            form.addEventListener('submit', (event) => {
-                if (!event.defaultPrevented) {
-                    this.submitting = true;
-                }
-            });
-        }
     },
 
     destroy() {
@@ -87,12 +76,67 @@ Alpine.data('kpLogin', (roleLabel) => ({
     },
 }));
 
+/**
+ * Fetch wrapper dengan AbortController timeout (default 12 detik).
+ * Jika request melewati batas waktu, melempar Error dengan `isTimeout = true`.
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+    const controller = new AbortController();
+    const externalSignal = options.signal;
+    let timedOut = false;
+
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+        if (externalSignal.aborted) {
+            controller.abort();
+        } else {
+            externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+    }
+
+    const timer = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+    }, timeoutMs);
+
+    try {
+        return await window.fetch(url, {
+            ...options,
+            signal: controller.signal,
+        });
+    } catch (error) {
+        if (timedOut) {
+            const timeoutErr = new Error('Permintaan melewati batas waktu.');
+            timeoutErr.name = 'AbortError';
+            timeoutErr.isTimeout = true;
+            throw timeoutErr;
+        }
+        throw error;
+    } finally {
+        window.clearTimeout(timer);
+        if (externalSignal) {
+            externalSignal.removeEventListener('abort', onExternalAbort);
+        }
+    }
+}
+
 window.KostProUI = {
     toast(message, type = 'info', duration = 4000) {
         return Alpine.store('toast').add(message, type, duration);
     },
     dismissToast(id) {
         Alpine.store('toast').remove(id);
+    },
+    fetchWithTimeout,
+    createSlowTimer(onSlow, delayMs = 4000) {
+        const timer = window.setTimeout(() => {
+            if (typeof onSlow === 'function') onSlow();
+        }, delayMs);
+        return {
+            cancel() {
+                window.clearTimeout(timer);
+            },
+        };
     },
 };
 

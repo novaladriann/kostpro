@@ -32,8 +32,9 @@ body.app { background: var(--pg-bg); }
 .pg > * + * { margin-top: 20px; }
 .pg .i { stroke-width: 1.5; }
 
-.crumb { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--pg-slate-500); }
-.crumb b { font-weight: 600; color: var(--pg-slate-600); }
+.crumb { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--pg-slate-600); }
+.crumb b { font-weight: 600; color: var(--pg-ink); }
+.pg-stat .val b, .pg-table td.no, .pg-table td.hp, .pg-table td.tgl { font-variant-numeric: tabular-nums; }
 
 .pg-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin-top: 18px; }
 .pg-tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--pg-tile); color: var(--pg-green-700); flex-shrink: 0; }

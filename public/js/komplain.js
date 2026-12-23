@@ -49,6 +49,7 @@
                 to: null,
             },
             loading: true,
+            slowLoading: false,
             error: "",
             filters: {
                 search: "",
@@ -118,7 +119,11 @@
                     ...(options.headers || {}),
                 };
 
-                const response = await fetch(url, { ...options, headers });
+                const fetcher = window.KostProUI?.fetchWithTimeout
+                    ? (u, o) => window.KostProUI.fetchWithTimeout(u, o, 12000)
+                    : fetch;
+
+                const response = await fetcher(url, { ...options, headers });
 
                 if (response.status === 401) {
                     localStorage.removeItem("token");
@@ -143,7 +148,14 @@
 
             async loadKomplain() {
                 this.loading = true;
+                this.slowLoading = false;
                 this.error = "";
+
+                const slowTimer = window.KostProUI?.createSlowTimer
+                    ? window.KostProUI.createSlowTimer(() => {
+                        if (this.loading) this.slowLoading = true;
+                    }, 4000)
+                    : { cancel() {} };
 
                 const params = new URLSearchParams();
                 if (this.filters.search.trim()) params.set("search", this.filters.search.trim());
@@ -174,8 +186,12 @@
                         this.pagination = res.data.pagination;
                     }
                 } catch (err) {
-                    this.error = err?.message || "Terjadi kesalahan saat memuat daftar komplain.";
+                    this.error = err?.isTimeout || err?.name === "AbortError"
+                        ? "Server terlalu lama merespons. Periksa koneksi Anda lalu klik Coba Lagi."
+                        : (err?.message || "Terjadi kesalahan saat memuat daftar komplain.");
                 } finally {
+                    slowTimer.cancel();
+                    this.slowLoading = false;
                     this.loading = false;
                 }
             },

@@ -259,4 +259,69 @@ class PortalPenghuniTest extends TestCase
 
         $this->assertDatabaseCount('komplain', 0);
     }
+
+    public function test_stepper_komplain_menampilkan_alur_normal_dan_ditolak(): void
+    {
+        $idKost = $this->buatKos();
+        $penghuni = $this->buatAkunPenghuniDenganKamar($idKost, 'Gita Larasati', '09');
+
+        Komplain::create([
+            'id_kamar' => $penghuni['id_kamar'],
+            'id_penghuni' => $penghuni['id_penghuni'],
+            'judul' => 'Lampu kamar mandi redup',
+            'kategori' => 'listrik',
+            'prioritas' => 'sedang',
+            'deskripsi' => 'Bohlam mulai berkedip.',
+            'status' => 'selesai',
+            'catatan_penanganan' => 'Bohlam sudah diganti baru.',
+            'tanggal_lapor' => now()->subDays(2),
+            'tanggal_selesai' => now()->subDay(),
+        ]);
+
+        Komplain::create([
+            'id_kamar' => $penghuni['id_kamar'],
+            'id_penghuni' => $penghuni['id_penghuni'],
+            'judul' => 'Minta tambah kulkas pribadi',
+            'kategori' => 'lainnya',
+            'prioritas' => 'rendah',
+            'deskripsi' => 'Ingin kulkas di kamar.',
+            'status' => 'ditolak',
+            'catatan_penanganan' => 'Fasilitas kulkas hanya tersedia di dapur bersama.',
+            'tanggal_lapor' => now()->subDay(),
+        ]);
+
+        $this->actingAs($penghuni['user'])
+            ->get('/penghuni/dashboard')
+            ->assertOk()
+            ->assertSee('kp-stepper', false)
+            ->assertSee('Dilaporkan')
+            ->assertSee('Diproses')
+            ->assertSee('Selesai')
+            ->assertSee('kp-stepper--rejected', false)
+            ->assertSee('Ditolak')
+            ->assertSee('Alasan Penolakan Pemilik')
+            ->assertSee('Fasilitas kulkas hanya tersedia di dapur bersama.');
+    }
+
+    public function test_seeder_akun_penghuni_idempoten_dan_siap_login(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        // Jalankan AkunPenghuniSeeder dua kali untuk memastikan idempoten.
+        $this->seed(\Database\Seeders\AkunPenghuniSeeder::class);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'penghuni@kostpro.test',
+            'role' => 'penghuni',
+        ]);
+
+        $this->assertSame(
+            1,
+            User::where('email', 'penghuni@kostpro.test')->count()
+        );
+
+        $this->post('/login', [
+            'email' => 'penghuni@kostpro.test',
+            'password' => 'penghuni123',
+        ])->assertRedirect(route('penghuni.dashboard'));
+    }
 }

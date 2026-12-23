@@ -24,7 +24,7 @@
 
   const PER_PAGE = 10; // desain: 10 baris per halaman, tombol "Lihat semua data" menampilkan semuanya
   const BE_MAX = 100;  // batas per_page di BE
-  const state = { rows: [], tab: "tagihan", page: 1, loading: true, listLoading: false, error: "", all: false, view: [] };
+  const state = { rows: [], tab: "tagihan", page: 1, loading: true, listLoading: false, slow: false, error: "", all: false, view: [] };
   // Data dari BE. stat = seluruh baris per-kamar tanpa filter (untuk kartu ringkasan & sisa tagihan form).
   // tagihan / riwayat = daftar yang tampil di tab (sudah disaring BE); key = filter yang dipakai saat memuatnya.
   const data = { stat: [], riw: [], tagihan: [], riwayat: [], nBayar: 0, key: {} };
@@ -75,16 +75,39 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 4500);
   }
 
+  async function pbFetch(url, opts = {}, timeoutMs = 12000) {
+    if (window.KostProUI?.fetchWithTimeout) {
+      return window.KostProUI.fetchWithTimeout(url, opts, timeoutMs);
+    }
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const ext = opts.signal;
+    const onAbort = () => ctrl.abort();
+    if (ext) { if (ext.aborted) ctrl.abort(); else ext.addEventListener("abort", onAbort, { once: true }); }
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
+    try {
+      return await fetch(url, { ...opts, signal: ctrl.signal });
+    } catch (err) {
+      if (timedOut) { const e = new Error("timeout"); e.name = "AbortError"; e.isTimeout = true; throw e; }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      if (ext) ext.removeEventListener("abort", onAbort);
+    }
+  }
+
   // Pemanggil API: menerjemahkan galat jaringan / server menjadi pesan yang bisa dibaca pemilik kos
   async function kirim(url, method, body) {
     const isForm = body instanceof FormData;
     const opts = { method, headers: { Accept: "application/json", ...AUTH } };
     if (body !== undefined) { opts.body = isForm ? body : JSON.stringify(body); if (!isForm) opts.headers["Content-Type"] = "application/json"; }
     let res;
-    try { res = await fetch(url, opts); }
-    catch (_) {
+    try { res = await pbFetch(url, opts, 12000); }
+    catch (err) {
       const e = new Error("offline"); e.offline = true;
-      e.userMessage = "Koneksi terputus. Periksa jaringan Anda, lalu tekan Simpan lagi. Isian Anda tidak hilang.";
+      e.userMessage = err?.isTimeout || err?.name === "AbortError"
+        ? "Server terlalu lama merespons. Periksa jaringan lalu tekan Simpan lagi."
+        : "Koneksi terputus. Periksa jaringan Anda, lalu tekan Simpan lagi. Isian Anda tidak hilang.";
       throw e;
     }
     const json = await res.json().catch(() => ({}));
@@ -166,7 +189,7 @@
   };
 
   async function getJson(url, signal) {
-    const res = await fetch(url, { headers: { Accept: "application/json", ...AUTH }, signal });
+    const res = await pbFetch(url, { headers: { Accept: "application/json", ...AUTH }, signal }, 12000);
     if (res.status === 401) { localStorage.removeItem("token"); location.href = "/login"; const e = new Error("unauth"); e.unauth = true; throw e; }
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
@@ -264,15 +287,15 @@ function renderStats(tagihan) {
     `<div class="pb-stat"><span class="ico">${ic(ico)}</span><span class="lbl">${lbl}</span><span class="val${cls}">${val}</span>${sub}</div>`;
 
   if (!tagihan || tagihan === "memuat") {
-    const kosong = '<span class="sub">&nbsp;</span>';
     const memuat = tagihan === "memuat";
-    const v = memuat ? "Memuat…" : "-";
-    const c = memuat ? " is-loading" : "";
+    const skel = '<span class="kp-skeleton kp-skeleton--title" style="width:72%;height:24px;margin-top:4px"></span>';
+    const sub = memuat ? '<span class="kp-skeleton kp-skeleton--text" style="width:48%;height:12px"></span>' : '<span class="sub">&nbsp;</span>';
+    const v = memuat ? skel : "-";
     $("pb-stats").innerHTML =
-      kartu("doc", "Total Tagihan Bulan Ini", v, kosong, c) +
-      kartu("bag", "Total Pembayaran Masuk", v, kosong, c) +
-      kartu("clock", "Tagihan Belum Dibayar", v, kosong, c) +
-      kartu("trend", "Tingkat Pembayaran", v, kosong, c);
+      kartu("doc", "Total Tagihan Bulan Ini", v, sub) +
+      kartu("bag", "Total Pembayaran Masuk", v, sub) +
+      kartu("clock", "Tagihan Belum Dibayar", v, sub) +
+      kartu("trend", "Tingkat Pembayaran", v, sub);
     return;
   }
   
@@ -293,6 +316,7 @@ function renderStats(tagihan) {
     belum_bayar: '<span class="pb-pill pb-pill--belum">Belum Bayar</span>',
     belum_lunas: '<span class="pb-pill pb-pill--lunas">Belum Lunas</span>',
     sudah_lunas: '<span class="pb-pill pb-pill--sudah">Sudah Lunas</span>',
+    terlambat: '<span class="pb-pill pb-pill--ditolak">Terlambat</span>',
   }[st] || `<span class="pb-pill pb-pill--ditolak">${esc(st)}</span>`);
 
   // Tab Tagihan: hanya tombol Bayar (nonaktif bila Sudah Lunas atau kamar belum punya penyewa utama tunggal). Tab Riwayat: tombol Detail.
@@ -340,10 +364,15 @@ function renderStats(tagihan) {
     state.page = Math.min(state.page, pages);
     const start = state.all ? 0 : (state.page - 1) * PER_PAGE, slice = state.all ? list : list.slice(start, start + PER_PAGE);
 
-    if (memuat) { $("pb-rows").innerHTML = ""; box.hidden = false; box.innerHTML = "<b>Memuat data…</b>Mohon tunggu sebentar."; }
+    if (memuat) {
+      $("pb-rows").innerHTML = "";
+      box.hidden = false;
+      const slowHtml = state.slow ? '<p class="kp-slow-notice" role="status" style="margin-bottom:12px">Masih memuat data, mohon tunggu sebentar...</p>' : "";
+      box.innerHTML = `${slowHtml}<div class="kp-skeleton-stack" aria-busy="true" aria-label="Memuat data pembayaran">${Array.from({ length: 4 }, () => '<span class="kp-skeleton kp-skeleton--text"></span>').join("")}</div>`;
+    }
     else if (state.error) {
       $("pb-rows").innerHTML = ""; box.hidden = false;
-      box.innerHTML = `<b>Data pembayaran gagal dimuat</b>${esc(state.error)}<br><button type="button" id="pb-retry">Coba lagi</button>`;
+      box.innerHTML = `<b>Data pembayaran gagal dimuat</b>${esc(state.error)}<br><button type="button" id="pb-retry">Coba Lagi</button>`;
     } else if (!slice.length) {
       $("pb-rows").innerHTML = ""; box.hidden = false;
       box.innerHTML = adaFilter()
@@ -370,33 +399,39 @@ function renderStats(tagihan) {
   // Server yang sekadar lambat TIDAK dianggap galat: tampilan tetap "Memuat data…" sampai data tampil.
   async function refresh() {
     const seq = ++muatSeq; daftarSeq++;
-    state.error = ""; state.rows = []; state.listLoading = false; data.key = {};
-    if (navigator.onLine === false) { // offline: langsung tampilkan error, tidak perlu menunggu fetch
+    state.error = ""; state.rows = []; state.listLoading = false; state.slow = false; data.key = {};
+    if (navigator.onLine === false) {
       state.loading = false; state.error = PESAN_OFFLINE; render(); return;
     }
     state.loading = true; render();
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 60000);
+    const slowTimer = setTimeout(() => {
+      if (seq === muatSeq && state.loading) { state.slow = true; render(); }
+    }, 4000);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
     try {
       const [rows, stat, riw] = await Promise.all([muatPenghunian(ctrl.signal), ambilPerKamar({}, ctrl.signal), ambilRiwayat({}, ctrl.signal)]);
       if (seq !== muatSeq) return;
       state.rows = rows; lantaiNo = new Map(rows.map((r) => [String(r.no_kamar), r.lantai]));
       data.stat = stat; data.riw = riw; data.nBayar = riw.filter(sudahBayar).length;
-      data.tagihan = stat; data.riwayat = riw; data.key = {}; // key kosong: ambilDaftar menimbang filter yang sedang berlaku
+      data.tagihan = stat; data.riwayat = riw; data.key = {};
       simpanDaftar(await ambilDaftar(state.tab, ctrl.signal));
       if (seq !== muatSeq) return;
     } catch (e) {
       if (seq !== muatSeq || e.unauth) return;
       state.rows = []; data.stat = []; data.riw = []; data.tagihan = []; data.riwayat = []; data.key = {};
       state.error = pesanGalat(e);
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); clearTimeout(slowTimer); state.slow = false; }
     state.loading = false; render();
   }
 
   // Ganti tab / terapkan filter: muat ulang hanya daftar tab aktif dari BE (ringkasan tidak berubah).
   async function muatDaftar() {
-    if (state.loading) { render(); return; } // pemuatan lengkap sedang jalan; ia memakai tab & filter terbaru
-    const seq = ++daftarSeq; state.error = "";
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 60000);
+    if (state.loading) { render(); return; }
+    const seq = ++daftarSeq; state.error = ""; state.slow = false;
+    const slowTimer = setTimeout(() => {
+      if (seq === daftarSeq && state.listLoading) { state.slow = true; render(); }
+    }, 4000);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
     try {
       if (data.key[state.tab] !== JSON.stringify(filterBE(state.tab))) { state.listLoading = true; render(); }
       const h = await ambilDaftar(state.tab, ctrl.signal);
@@ -405,7 +440,7 @@ function renderStats(tagihan) {
     } catch (e) {
       if (seq !== daftarSeq || e.unauth) return;
       state.error = pesanGalat(e);
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); clearTimeout(slowTimer); state.slow = false; }
     state.listLoading = false; render();
   }
 

@@ -32,8 +32,10 @@ body.page-login {
     font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     color: var(--ink);
     background: var(--mint);
+    caret-color: var(--green);
     -webkit-font-smoothing: antialiased;
 }
+body.page-login ::selection { background: #D1FAE5; color: var(--ink); }
 :where(.page-login) button, :where(.page-login) input { font: inherit; color: inherit; }
 .page-login :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 [hidden], [x-cloak] { display: none !important; }
@@ -72,7 +74,9 @@ body.page-login {
 .req { color: var(--error); font-weight: 600; }
 
 .input-wrap { position: relative; }
-.input-wrap input[type="text"], .input-wrap input[type="password"] {
+.input-wrap input[type="text"],
+.input-wrap input[type="email"],
+.input-wrap input[type="password"] {
     width: 100%; height: 48px; padding: 0 52px 0 50px;
     border: 1.5px solid var(--line); border-radius: 10px;
     background: var(--field); font-size: 14.5px; color: var(--ink);
@@ -169,7 +173,9 @@ body.page-login {
     .field { margin-bottom: 24px; }
     .field label { gap: 10px; margin-bottom: 10px; font-size: 15px; }
     .field label .ic { width: 20px; height: 20px; }
-    .input-wrap input[type="text"], .input-wrap input[type="password"] { height: 62px; padding: 0 64px 0 70px; font-size: 17px; }
+    .input-wrap input[type="text"],
+    .input-wrap input[type="email"],
+    .input-wrap input[type="password"] { height: 62px; padding: 0 64px 0 70px; font-size: 17px; }
     .ic-left { left: 26px; width: 22px; height: 22px; }
     .toggle-pw { right: 10px; width: 44px; height: 44px; }
     .toggle-pw .ic { width: 24px; height: 24px; }
@@ -191,7 +197,10 @@ body.page-login {
     .login-sub { font-size: 16px; }
     .bar { margin: 16px 0 24px; }
     .field { margin-bottom: 16px; }
-    .input-wrap input[type="text"], .input-wrap input[type="password"], .btn, .btn-outline { height: 54px; }
+    .input-wrap input[type="text"],
+    .input-wrap input[type="email"],
+    .input-wrap input[type="password"],
+    .btn, .btn-outline { height: 54px; }
     .toggle-pw { top: 5px; transform: none; }
     .toggle-pw:active { transform: scale(.94); }
     .remember { margin-bottom: 20px; }

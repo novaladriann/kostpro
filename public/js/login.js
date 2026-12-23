@@ -1,4 +1,4 @@
-// Interaksi UI halaman login (Pemilik & Penghuni) & Integrasi Token ke LocalStorage.
+// Interaksi UI halaman login terpadu (Pemilik & Penghuni) & Integrasi Token ke LocalStorage.
 
 const $ = (id) => document.getElementById(id);
 const login = $("login");
@@ -16,7 +16,7 @@ $("toggle-pw").addEventListener("click", () => {
 function showLoginError({ email = true, password = true, message = "Kata sandi tidak cocok" } = {}) {
   $("field-email").classList.toggle("has-error", email);
   $("field-password").classList.toggle("has-error", password);
-  $("login-error").querySelector("span").textContent = "! " + message;
+  $("login-error").querySelector("span").textContent = message;
   $("login-error").hidden = false;
   login.classList.add("is-error");
 }
@@ -37,28 +37,29 @@ if (login.dataset.error) {
 
 // Pratinjau tanpa backend: /login?state=error
 if (new URLSearchParams(location.search).get("state") === "error") {
-  $("email").value = "adminkos@gmail.com";
-  $("password").value = "Kos126";
+  $("email").value = "pemilik@gmail.com";
+  $("password").value = "salah123";
   $("toggle-pw").click();
   showLoginError();
 }
 
-// ---------- LOGIN: token API (localStorage) + sesi web (untuk middleware auth) ----------
+// ---------- UNIFIED LOGIN: simpan token API untuk pemilik, lalu tetap lanjutkan web session ----------
+// Jika akun adalah penghuni (atau API 401), token dibersihkan lalu form tetap di-submit ke POST /login
+// sehingga AuthController::login() memvalidasi & mengarahkan otomatis ke /dashboard atau /penghuni/dashboard.
 const loginForm = $("login-form");
 if (loginForm) {
   loginForm.addEventListener("submit", async (e) => {
-    const role = login.dataset.role || "pemilik";
-
-    // Penghuni: belum ada endpoint /api/login/penghuni,
-    // jadi biarkan form submit biasa ke route web (pakai sesi).
-    if (role === "penghuni") return;
-
     e.preventDefault();
     const btnSubmit = $("btn-submit");
-    btnSubmit.disabled = true; // Cegah klik ganda
+    if (btnSubmit.disabled) return;
+    btnSubmit.disabled = true;
+
+    const fetcher = window.KostProUI?.fetchWithTimeout
+      ? (url, opts) => window.KostProUI.fetchWithTimeout(url, opts, 8000)
+      : fetch;
 
     try {
-      const res = await fetch("/api/login", {
+      const res = await fetcher("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -70,25 +71,22 @@ if (loginForm) {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.data && data.data.token) {
-        // 1) Simpan token untuk panggilan API dari halaman (pembayaran.js, dll.)
         localStorage.setItem("token", data.data.token);
-
-        // 2) Buat sesi lewat route web POST /login. Server akan redirect ke /dashboard.
-        //    form.submit() tidak memicu event "submit" lagi, jadi tidak looping.
-        loginForm.submit();
       } else {
-        btnSubmit.disabled = false;
-        let errorMsg = "Email atau kata sandi tidak sesuai.";
-        if (data.message) {
-          errorMsg = data.message;
-        } else if (data.error && data.error.message) {
-          errorMsg = data.error.message;
-        }
-        showLoginError({ message: errorMsg });
+        localStorage.removeItem("token");
       }
+
+      // Lanjutkan autentikasi sesi web untuk kedua role (Pemilik & Penghuni).
+      loginForm.submit();
     } catch (err) {
-      btnSubmit.disabled = false;
-      showLoginError({ message: "Terjadi kesalahan pada koneksi server." });
+      // Jika jaringan tidak bisa menjangkau /api/login, tetap coba submit form web atau tampilkan galat.
+      if (navigator.onLine === false) {
+        btnSubmit.disabled = false;
+        showLoginError({ message: "Koneksi terputus. Periksa jaringan Anda lalu coba lagi." });
+        return;
+      }
+      localStorage.removeItem("token");
+      loginForm.submit();
     }
   });
 }
@@ -99,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var form = btn && btn.form;
     if (!form) return;
 
-    form.noValidate = true; // matikan gelembung "Please fill out this field."
+    form.noValidate = true;
 
     function labelOf(field) {
         var l = field.querySelector('label');
@@ -134,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         if (firstEmpty) {
             e.preventDefault();
-            e.stopImmediatePropagation(); // cegah kode login lain lanjut kirim data
+            e.stopImmediatePropagation();
             firstEmpty.focus();
         }
     }, true);

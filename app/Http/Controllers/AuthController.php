@@ -2,34 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
 
 class AuthController extends Controller
 {
     /**
-     * Menampilkan halaman login pemilik.
+     * Menampilkan halaman login terpadu (Pemilik & Penghuni).
      */
     public function showLogin()
     {
-        return view('login', [
-            'role' => 'pemilik',
-        ]);
+        return view('login');
     }
 
     /**
-     * Menampilkan halaman login penghuni.
+     * Kompatibilitas URL lama: arahkan ke portal login terpadu.
      */
     public function showLoginPenghuni()
     {
-        return view('login', [
-            'role' => 'penghuni',
-        ]);
+        return redirect()->route('login');
     }
 
     /**
-     * Login pemilik.
+     * Login terpadu: mengarahkan otomatis berdasarkan role pengguna.
      */
     public function login(Request $request)
     {
@@ -38,25 +34,50 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $credentials['role'] = 'pemilik';
+        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => 'Email atau kata sandi tidak sesuai.',
+                ]);
+        }
 
-        if (Auth::attempt(
-            $credentials,
-            $request->boolean('remember')
-        )) {
-            $request->session()->regenerate();
+        $request->session()->regenerate();
 
+        $user = Auth::user();
+
+        if ($user->role === 'pemilik') {
             return redirect()->route('dashboard');
         }
+
+        if ($user->role === 'penghuni') {
+            if (!$user->penghuni) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withInput($request->only('email'))
+                    ->withErrors([
+                        'email' => 'Akun penghuni belum terhubung dengan data penghuni. Hubungi pemilik kost.',
+                    ]);
+            }
+
+            return redirect()->route('penghuni.dashboard');
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return back()
             ->withInput($request->only('email'))
             ->withErrors([
-                'email' => 'Email atau kata sandi tidak sesuai.',
+                'email' => 'Peran akun tidak dikenali.',
             ]);
     }
 
-    /** Login khusus API: mengembalikan token Sanctum, bukan redirect halaman web. */
+    /** Login khusus API: mengembalikan token Sanctum untuk pemilik, bukan redirect halaman web. */
     public function loginApi(Request $request)
     {
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
@@ -85,7 +106,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Login penghuni.
+     * Kompatibilitas endpoint POST /login/penghuni lama.
      */
     public function loginPenghuni(Request $request)
     {
@@ -94,7 +115,6 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        // Cek apakah akun penghuni sudah dibuat
         $user = User::where('email', $credentials['email'])
             ->where('role', 'penghuni')
             ->first();
@@ -107,13 +127,11 @@ class AuthController extends Controller
                 ]);
         }
 
-        // Login penghuni
         if (!Auth::attempt([
             'email' => $credentials['email'],
             'password' => $credentials['password'],
             'role' => 'penghuni',
         ], $request->boolean('remember'))) {
-
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors([
@@ -123,14 +141,10 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        // Ambil user yang sedang login
         $user = Auth::user();
 
-        // Pastikan akun mempunyai data penghuni
         if (!$user->penghuni) {
-
             Auth::logout();
-
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
@@ -141,11 +155,7 @@ class AuthController extends Controller
                 ]);
         }
 
-        // Masuk ke data/profil penghuni sendiri
-        return redirect()->route(
-            'penghuni.show',
-            ['id' => $user->penghuni->id_penghuni]
-        );
+        return redirect()->route('penghuni.dashboard');
     }
 
     public function me(Request $request)

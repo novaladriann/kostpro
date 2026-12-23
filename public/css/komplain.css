@@ -731,6 +731,108 @@
     color: var(--ink-2);
 }
 
+/* ---------- Progress Stepper di Modal Detail ---------- */
+.kp-stepper {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: #F8FAFC;
+}
+
+.kp-stepper--rejected {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-color: var(--status-terlambat-border);
+    background: var(--status-terlambat-bg);
+}
+
+.kp-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+}
+
+.kp-step-dot {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--muted);
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.kp-step.is-done .kp-step-dot {
+    border-color: var(--green);
+    background: var(--green);
+    color: var(--white);
+}
+
+.kp-step.is-active .kp-step-dot {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    color: var(--status-belum-lunas-text);
+}
+
+.kp-step.is-rejected .kp-step-dot {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--white);
+}
+
+.kp-step-body {
+    min-width: 0;
+}
+
+.kp-step-body b {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+}
+
+.kp-step.is-pending .kp-step-body b {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.kp-step.is-rejected .kp-step-body b {
+    color: var(--red-dark);
+}
+
+.kp-step-body small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+.km-kpi-value,
+.km-date-cell,
+.km-room-pill,
+.km-pagination {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+    .kp-stepper,
+    .kp-stepper--rejected {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .km-btn-primary,
     .km-btn-secondary,

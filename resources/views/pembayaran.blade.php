@@ -87,6 +87,7 @@
                                     <option value="">Semua Status</option>
                                     <option value="belum_bayar">Belum Bayar</option>
                                     <option value="belum_lunas">Belum Lunas</option>
+                                    <option value="terlambat">Terlambat</option>
                                     <option value="lunas">Sudah Lunas</option>
                                 </select>
                                 <svg class="i"><use href="#pb-chev"/></svg>

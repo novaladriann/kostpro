@@ -1,17 +1,10 @@
-@php
-    // $role dikirim dari routes/web.php: 'pemilik' atau 'penghuni'
-    $isPemilik = ($role ?? 'pemilik') === 'pemilik';
-    $roleName  = $isPemilik ? 'Pemilik' : 'Penghuni';
-    $roleLain  = $isPemilik ? 'Penghuni' : 'Pemilik';
-    $urlLain   = $isPemilik ? '/login/penghuni' : '/login';
-@endphp
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login {{ $roleName }} - KOSTPRO</title>
+    <title>Masuk - KOSTPRO</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +27,7 @@
         <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6 8-6s7.2 1.8 8 6"/></symbol>
     </svg>
 
-    <main class="login" id="login" data-role="{{ $role ?? 'pemilik' }}" data-error="{{ $errors->first() }}">
+    <main class="login" id="login" data-error="{{ $errors->first() }}">
 
         <!-- Sisi kiri: identitas + ilustrasi rumah -->
         <section class="stage">
@@ -44,31 +37,29 @@
                     <span class="brand-name">KOST<b>PRO</b></span>
                 </div>
                 <h2 class="tagline">Kelola Kost Lebih Mudah, Lebih Teratur</h2>
-                <p class="tagline-sub">Pantau data kamar, penghuni, dan pembayaran dalam satu sistem.</p>
+                <p class="tagline-sub">Pantau data kamar, penghuni, tagihan, dan laporan kerusakan dalam satu sistem.</p>
             </div>
             <img class="house" src="{{ asset('images/rumah-kost.webp') }}" alt="Ilustrasi rumah kost">
         </section>
 
-        <!-- Kartu login (Alpine.js sinkron dengan login.js) -->
-        <section class="card" x-data="kpLogin(@js($roleName))">
-            <h1 class="login-title">Login {{ $roleName }}</h1>
-            <p class="login-sub">{{ $isPemilik ? 'Masuk untuk mengakses dashboard manajemen kost Anda.' : 'Masuk untuk melihat tagihan dan informasi kamar Anda.' }}</p>
+        <!-- Kartu login terpadu (Pemilik & Penghuni) -->
+        <section class="card" x-data="kpLogin()">
+            <h1 class="login-title">Masuk ke KOSTPRO</h1>
+            <p class="login-sub">Satu portal untuk Pemilik dan Penghuni kost. Anda akan diarahkan otomatis sesuai akun.</p>
             <div class="bar" aria-hidden="true"></div>
 
-            <form id="login-form" class="login-form" method="POST"
-                action="{{ $isPemilik ? '/login' : '/login/penghuni' }}">
+            <form id="login-form" class="login-form" method="POST" action="{{ route('login.process') }}">
                 @csrf
-                <input type="hidden" name="role" value="{{ $role ?? 'pemilik' }}">
 
-                <!-- Email / Username -->
+                <!-- Email -->
                 <div class="field" id="field-email">
                     <label for="email">
-                        Email / Username {{ $roleName }}
+                        Email
                         <b class="req" aria-hidden="true">*</b>
                     </label>
                     <div class="input-wrap">
                         <svg class="ic ic-left" aria-hidden="true"><use href="#i-mail"/></svg>
-                        <input type="text" id="email" name="email" value="{{ old('email') }}" placeholder="adminkos@gmail.com" autocomplete="username" required>
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" autocomplete="username" required>
                         <svg class="ic ic-right ic-error" aria-hidden="true"><use href="#i-xcircle"/></svg>
                     </div>
                 </div>
@@ -109,7 +100,7 @@
                 >
                     <svg class="ic" x-show="!submitting" aria-hidden="true"><use href="#i-login"/></svg>
                     <span class="btn-spinner" x-show="submitting" x-cloak aria-hidden="true"></span>
-                    <span x-text="submitting ? 'Memproses...' : defaultLabel">Masuk Sebagai {{ $roleName }}</span>
+                    <span x-text="submitting ? 'Memproses...' : defaultLabel">Masuk ke KOSTPRO</span>
                 </button>
             </form>
 
