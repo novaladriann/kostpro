@@ -11,7 +11,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login {{ $roleName }} - KostPro</title>
+    <title>Login {{ $roleName }} - KOSTPRO</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +40,7 @@
             <div class="stage-text">
                 <div class="brand">
                     <svg class="ic brand-ic"><use href="#i-home"/></svg>
-                    <span class="brand-name">Kelola<b>Kost</b></span>
+                    <span class="brand-name">KOST<b>PRO</b></span>
                 </div>
                 <h2 class="tagline">Kelola Kost Lebih Mudah, Lebih Teratur</h2>
                 <p class="tagline-sub">Pantau data kamar, penghuni, dan pembayaran dalam satu sistem.</p>

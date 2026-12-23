@@ -60,10 +60,6 @@ Route::middleware(['auth', 'pemilik'])->group(function () {
         return view('pembayaran');
     })->name('pembayaran');
 
-    Route::get('/penyewa', function () {
-        return view('penyewa');
-    })->name('penyewa');
-
     Route::get('/pengaturan-sewa', [PengaturanSewaController::class, 'index'])
         ->name('pengaturan-sewa.index');
 
@@ -88,7 +84,13 @@ Route::middleware(['auth', 'pemilik'])->group(function () {
 
     Route::get('/penghuni', function () {
         return view('penghuni');
-    })->name('penghuni');});
+    })->name('penghuni');
+
+    // Halaman Komplain & Kerusakan (masih dalam pengembangan)
+    Route::get('/komplain', function () {
+        return view('komplain');
+    })->name('komplain');
+});
 
 
 
@@ -107,12 +109,6 @@ Route::middleware(['auth', 'penghuni'])->group(function () {
     Route::get('/penghuni/{id}', [PenghuniController::class, 'show'])
         ->name('penghuni.show');
 });
-
-
-// Halaman Komplain & Kerusakan (masih dalam pengembangan, hanya menampilkan popup)
-Route::get('/komplain', function () {
-    return view('komplain');
-})->name('komplain');
 
 
 /*

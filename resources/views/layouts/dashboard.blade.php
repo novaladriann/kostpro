@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Dashboard') - KelolaKos</title>
+    <title>@yield('title', 'Dashboard') - KOSTPRO</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@
         <aside class="sidebar" id="sidebar" aria-label="Menu utama">
             <div class="brand">
                 <span class="brand-logo"><svg class="i"><use href="#i-home"/></svg></span>
-                <span class="brand-text"><b>KelolaKos</b><small>PRO SYSTEM</small></span>
+                <span class="brand-text"><b>KOSTPRO</b><small>MANAJEMEN KOST</small></span>
                 <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Tutup menu"><svg class="i"><use href="#i-x"/></svg></button>
             </div>
 

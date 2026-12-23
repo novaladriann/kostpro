@@ -1,22 +1,33 @@
-# Sistem Manajemen Kost
+# KOSTPRO
+
+Aplikasi manajemen kost berbasis Laravel 12 untuk pengelolaan kamar, penghuni, penghunian, tagihan, dan pembayaran.
 
 ## Requirements
-- PHP
+
+- PHP 8.2+
 - Composer
-- Laravel
-- MySQL
+- Node.js & npm (opsional, untuk build asset Vite/Tailwind)
+- MySQL / TiDB atau SQLite
 
 ## Instalasi
 
-1. Clone repository
-2. Masuk ke folder project
-3. Install dependency
-4. Copy file .env
-5. Atur database
-6. Generate application key
-7. Jalankan migration
-8. Jalankan server
+```bash
+git clone <url-repository>
+cd kostpro
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Menjalankan Project
+Atur koneksi database di file `.env`, lalu jalankan migrasi:
 
+```bash
+php artisan migrate --seed
+```
+
+## Menjalankan Aplikasi & Pengujian
+
+```bash
 php artisan serve
+php artisan test
+```
