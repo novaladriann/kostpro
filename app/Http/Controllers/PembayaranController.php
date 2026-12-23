@@ -13,10 +13,12 @@ use App\Models\Penghunian;
 use App\Services\PembayaranPerKamarService;
 use App\Services\PembayaranRiwayatService;
 use App\Services\PembayaranService;
+use App\Support\Terbilang;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class PembayaranController extends Controller
 {
@@ -119,8 +121,15 @@ class PembayaranController extends Controller
             abort(403, 'Akses ditolak.');
         }
 
+        $idPemilik = $detail['penghunian']['kamar']['kos']['id_pemilik'] ?? null;
+        $namaPemilik = $idPemilik
+            ? DB::table('pemilik')->where('id_pemilik', $idPemilik)->value('nama_pemilik')
+            : DB::table('pemilik')->value('nama_pemilik');
+
         $pdf = Pdf::loadView('pdf.struk-pembayaran', [
             'detail' => $detail,
+            'terbilang' => Terbilang::rupiah($detail['jumlah'] ?? 0),
+            'namaPemilik' => $namaPemilik ?: 'Pengelola / Pemilik Kost',
             'tanggalCetak' => now()->timezone('Asia/Jakarta'),
         ])->setPaper('a4', 'portrait');
 

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AkunPasswordController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LaporanKeuanganController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PengaturanSewaController;
@@ -61,6 +62,15 @@ Route::middleware(['auth', 'pemilik'])->group(function () {
     Route::get('/pembayaran', function () {
         return view('pembayaran');
     })->name('pembayaran');
+
+    Route::get('/laporan', [LaporanKeuanganController::class, 'index'])
+        ->name('laporan.index');
+
+    Route::get('/laporan/export/csv', [LaporanKeuanganController::class, 'exportCsv'])
+        ->name('laporan.export.csv');
+
+    Route::get('/laporan/export/pdf', [LaporanKeuanganController::class, 'exportPdf'])
+        ->name('laporan.export.pdf');
 
     Route::get('/pengaturan-sewa', [PengaturanSewaController::class, 'index'])
         ->name('pengaturan-sewa.index');

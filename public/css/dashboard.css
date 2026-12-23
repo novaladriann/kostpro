@@ -131,7 +131,12 @@ body.app ::selection { background: #D1FAE5; color: var(--ink); }
 .app a.km-btn-primary:hover,
 .app a.ps-btn-primary,
 .app a.ps-btn-primary:visited,
-.app a.ps-btn-primary:hover { color: #FFFFFF; }
+.app a.ps-btn-primary:hover,
+.app a.lp-btn-primary,
+.app a.lp-btn-primary:visited,
+.app a.lp-btn-primary:hover,
+.app a.lp-btn-primary:active,
+.app a.lp-btn-primary:focus-visible { color: #FFFFFF; }
 .app :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 [hidden], [x-cloak] { display: none !important; }
 small { display: block; }

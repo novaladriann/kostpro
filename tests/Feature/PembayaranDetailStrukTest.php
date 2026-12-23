@@ -304,14 +304,30 @@ class PembayaranDetailStrukTest extends TestCase
         ])->render();
 
         $this->assertStringContainsString('KUITANSI PEMBAYARAN', $html);
-        $this->assertStringContainsString('Diterima Dari', $html);
-        $this->assertStringContainsString('Detail Transaksi', $html);
-        $this->assertStringContainsString('TOTAL DIBAYAR', $html);
+        $this->assertStringContainsString('Telah terima dari', $html);
+        $this->assertStringContainsString('Uang sejumlah', $html);
+        $this->assertStringContainsString('# Tiga Ratus Ribu Rupiah #', $html);
+        $this->assertStringContainsString('Untuk pembayaran', $html);
+        $this->assertStringContainsString('Metode / Status', $html);
+        $this->assertStringContainsString('Jumlah : Rp 300.000', $html);
         $this->assertStringContainsString('18 Desember 2026', $html);
         $this->assertStringContainsString('23 Desember 2026, 13:52 WIB', $html);
         $this->assertStringContainsString('Desember 2026', $html);
         $this->assertStringContainsString('Transfer', $html);
         $this->assertStringNotContainsString('December', $html);
         $this->assertStringNotContainsString('18 Dec 2026', $html);
+        $this->assertStringNotContainsString('border-radius', $html);
+        $this->assertStringNotContainsString('#006948', $html);
+        $this->assertStringNotContainsString('[Materai Rp 10.000]', $html);
+
+        // Nominal > Rp 5.000.000 menampilkan kotak materai
+        $detailBesar = $detail;
+        $detailBesar['jumlah'] = 6000000;
+        $htmlBesar = view('pdf.struk-pembayaran', [
+            'detail' => $detailBesar,
+            'tanggalCetak' => \Carbon\Carbon::parse('2026-12-23 13:52:00', 'Asia/Jakarta'),
+        ])->render();
+        $this->assertStringContainsString('# Enam Juta Rupiah #', $htmlBesar);
+        $this->assertStringContainsString('[Materai Rp 10.000]', $htmlBesar);
     }
 }
