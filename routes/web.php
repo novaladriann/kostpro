@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PembayaranController;
-use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PengaturanSewaController;
 use App\Http\Controllers\PortalPenghuniController;
@@ -109,9 +108,6 @@ Route::middleware(['auth', 'penghuni'])->group(function () {
 
     Route::post('/penghuni/komplain', [PortalPenghuniController::class, 'storeKomplain'])
         ->name('penghuni.komplain.store');
-
-    Route::get('/penghuni/{id}', [PenghuniController::class, 'show'])
-        ->name('penghuni.show');
 });
 
 

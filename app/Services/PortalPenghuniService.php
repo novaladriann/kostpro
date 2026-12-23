@@ -40,13 +40,28 @@ class PortalPenghuniService
         $riwayatPembayaran = collect();
 
         if ($penghunianAktif) {
+            // Untuk kamar 2 orang, penghuni tambahan mengikuti tagihan & riwayat pembayaran penyewa utama.
+            $penghunianTagihan = $penghunianAktif;
+            if (!$penghunianAktif->penyewa_utama) {
+                $penghunianUtama = Penghunian::query()
+                    ->where('id_kamar', $penghunianAktif->id_kamar)
+                    ->where('status', 'aktif')
+                    ->where('penyewa_utama', true)
+                    ->orderByDesc('id_penghunian')
+                    ->first();
+
+                if ($penghunianUtama) {
+                    $penghunianTagihan = $penghunianUtama;
+                }
+            }
+
             $riwayatPembayaran = Pembayaran::query()
-                ->where('id_penghunian', $penghunianAktif->id_penghunian)
+                ->where('id_penghunian', $penghunianTagihan->id_penghunian)
                 ->orderByDesc('tanggal_bayar')
                 ->orderByDesc('id_pembayaran')
                 ->get();
 
-            $ringkasanTagihan = $this->hitungRingkasanTagihan($penghunianAktif, $riwayatPembayaran);
+            $ringkasanTagihan = $this->hitungRingkasanTagihan($penghunianTagihan, $riwayatPembayaran);
         }
 
         $daftarKomplain = Komplain::with('kamar')
@@ -54,7 +69,17 @@ class PortalPenghuniService
                 $query->where('id_penghuni', $penghuni->id_penghuni);
 
                 if ($penghunianAktif) {
-                    $query->orWhere('id_kamar', $penghunianAktif->id_kamar);
+                    $query->orWhere(function ($kamarQuery) use ($penghunianAktif) {
+                        $kamarQuery->where('id_kamar', $penghunianAktif->id_kamar);
+
+                        if ($penghunianAktif->tanggal_mulai) {
+                            $kamarQuery->where(
+                                'tanggal_lapor',
+                                '>=',
+                                Carbon::parse($penghunianAktif->tanggal_mulai)->startOfDay()
+                            );
+                        }
+                    });
                 }
             })
             ->orderByDesc('tanggal_lapor')
@@ -140,6 +165,7 @@ class PortalPenghuniService
         );
 
         return [
+            'skema_sewa' => $penghunian->skema_sewa,
             'total_tagihan' => $totalTagihan,
             'total_terbayar' => $totalTerbayar,
             'sisa_tagihan' => $sisaTagihan,

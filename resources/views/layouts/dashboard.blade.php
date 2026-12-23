@@ -99,22 +99,28 @@
                 <span class="topbar-title">@yield('title', 'Dashboard')</span>
 
                 <div class="topbar-right">
-                    <!-- Dropdown Notifikasi (Alpine.js) -->
-                    <div class="kp-menu" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+                    <!-- Dropdown Notifikasi (Alpine.js -> GET /api/notifikasi/ringkasan) -->
+                    <div class="kp-menu" x-data="kpNotifikasi()" @keydown.escape.window="open = false" @click.outside="open = false">
                         <button
                             type="button"
                             class="icon-btn bell"
-                            aria-label="Notifikasi"
+                            :aria-label="total > 0 ? `Notifikasi (${total} belum ditangani)` : 'Notifikasi'"
                             aria-haspopup="true"
                             :aria-expanded="open.toString()"
-                            @click="open = !open"
+                            @click="toggle()"
                         >
                             <svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>
-                            <span class="bell-dot" aria-hidden="true"></span>
+                            <span
+                                class="bell-badge"
+                                x-show="total > 0"
+                                x-cloak
+                                x-text="total > 99 ? '99+' : total"
+                                aria-hidden="true"
+                            ></span>
                         </button>
 
                         <div
-                            class="kp-dropdown kp-dropdown--wide"
+                            class="kp-dropdown kp-dropdown--wide kp-notif-panel"
                             role="region"
                             aria-label="Ringkasan notifikasi"
                             x-show="open"
@@ -126,24 +132,70 @@
                             x-transition:leave-start="kp-tr-leave-start"
                             x-transition:leave-end="kp-tr-leave-end"
                         >
-                            <div class="kp-dropdown-head">
-                                <b>Aktivitas &amp; Pintasan</b>
-                                <small>Akses cepat operasional harian</small>
+                            <div class="kp-dropdown-head kp-notif-head">
+                                <div>
+                                    <b>Notifikasi Operasional</b>
+                                    <small x-text="total > 0 ? `${total} hal perlu perhatian` : 'Status operasional terkini'">Status operasional terkini</small>
+                                </div>
+                                <span class="kp-badge kp-badge--terlambat" x-show="total > 0" x-cloak x-text="total"></span>
                             </div>
-                            <a href="{{ route('pembayaran') }}" class="kp-notif-item" @click="open = false">
-                                <span class="kp-notif-dot" aria-hidden="true"></span>
-                                <span>
-                                    <b>Pantau Tagihan &amp; Jatuh Tempo</b>
-                                    <small>Cek status tagihan lunas, belum lunas, dan terlambat.</small>
+
+                            <!-- Loading Skeleton -->
+                            <div class="kp-notif-loading" x-show="loading && !loaded" aria-busy="true">
+                                <span class="kp-skeleton kp-skeleton--text"></span>
+                                <span class="kp-skeleton kp-skeleton--text" style="width: 78%"></span>
+                                <span class="kp-skeleton kp-skeleton--text" style="width: 64%"></span>
+                            </div>
+
+                            <!-- Empty State -->
+                            <div class="kp-notif-empty" x-show="loaded && total === 0" x-cloak>
+                                <span class="kp-notif-empty-ico" aria-hidden="true">
+                                    <svg class="i"><use href="#i-check"/></svg>
                                 </span>
-                            </a>
-                            <a href="{{ route('komplain') }}" class="kp-notif-item" @click="open = false">
-                                <span class="kp-notif-dot" aria-hidden="true"></span>
-                                <span>
-                                    <b>Komplain &amp; Kerusakan</b>
-                                    <small>Tinjau laporan fasilitas dari penghuni kost.</small>
-                                </span>
-                            </a>
+                                <b>Semua aman, belum ada notifikasi baru</b>
+                                <small>Tidak ada tagihan terlambat maupun komplain baru saat ini.</small>
+                            </div>
+
+                            <!-- Daftar Notifikasi Riil -->
+                            <div class="kp-notif-scroll" x-show="loaded && total > 0" x-cloak>
+                                <div class="kp-notif-sec" x-show="pembayaranTerlambat.count > 0">
+                                    <div class="kp-notif-sec-head">
+                                        <span>Kamar Terlambat Bayar</span>
+                                        <span class="kp-notif-count kp-notif-count--red" x-text="pembayaranTerlambat.count"></span>
+                                    </div>
+                                    <template x-for="item in pembayaranTerlambat.items" :key="`late-${item.id_kamar}`">
+                                        <a href="{{ route('pembayaran') }}" class="kp-notif-item kp-notif-item--late" @click="open = false">
+                                            <span class="kp-notif-dot kp-notif-dot--red" aria-hidden="true"></span>
+                                            <span class="kp-notif-body">
+                                                <b x-text="`Kamar ${fmtKamar(item.no_kamar)} · ${item.nama_penghuni}`"></b>
+                                                <small x-text="`Jatuh tempo ${fmtTanggal(item.jatuh_tempo)} · Sisa ${fmtRp(item.sisa_tagihan)}`"></small>
+                                            </span>
+                                        </a>
+                                    </template>
+                                </div>
+
+                                <div class="kp-notif-sec" x-show="komplainBaru.count > 0">
+                                    <div class="kp-notif-sec-head">
+                                        <span>Komplain Baru</span>
+                                        <span class="kp-notif-count kp-notif-count--blue" x-text="komplainBaru.count"></span>
+                                    </div>
+                                    <template x-for="item in komplainBaru.items" :key="`km-${item.id_komplain}`">
+                                        <a href="{{ route('komplain') }}" class="kp-notif-item" @click="open = false">
+                                            <span class="kp-notif-dot" :class="item.prioritas === 'tinggi' ? 'kp-notif-dot--red' : ''" aria-hidden="true"></span>
+                                            <span class="kp-notif-body">
+                                                <b x-text="`Kamar ${fmtKamar(item.no_kamar)} · ${item.judul}`"></b>
+                                                <small x-text="`${labelPrioritas(item.prioritas)} · ${fmtTanggal(item.tanggal_lapor)}`"></small>
+                                            </span>
+                                        </a>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="kp-notif-foot">
+                                <a href="{{ route('pembayaran') }}" @click="open = false">Lihat Pembayaran</a>
+                                <span aria-hidden="true">&middot;</span>
+                                <a href="{{ route('komplain') }}" @click="open = false">Lihat Komplain</a>
+                            </div>
                         </div>
                     </div>
 

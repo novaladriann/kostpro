@@ -9,6 +9,7 @@ use App\Http\Requests\Pembayaran\StorePembayaranRequest;
 use App\Http\Requests\Pembayaran\UpdatePembayaranRequest;
 use App\Http\Requests\Pembayaran\UpdateStatusPembayaranRequest;
 use App\Models\Pembayaran;
+use App\Models\Penghunian;
 use App\Services\PembayaranPerKamarService;
 use App\Services\PembayaranRiwayatService;
 use App\Services\PembayaranService;
@@ -96,8 +97,22 @@ class PembayaranController extends Controller
 
         if ($user->role === 'penghuni') {
             $idPenghuniUser = $user->penghuni?->id_penghuni;
-            $idPenghuniPembayaran = $detail['penghunian']['id_penghuni'] ?? null;
-            if (!$idPenghuniUser || (int) $idPenghuniPembayaran !== (int) $idPenghuniUser) {
+            $penghunianPembayaran = $detail['penghunian'] ?? [];
+            $idPenghuniPembayaran = $penghunianPembayaran['id_penghuni'] ?? null;
+            $idKamarPembayaran = $penghunianPembayaran['id_kamar'] ?? null;
+            $isUtamaAktif = ($penghunianPembayaran['status'] ?? null) === 'aktif'
+                && !empty($penghunianPembayaran['penyewa_utama']);
+
+            $bolehAkses = $idPenghuniUser && (int) $idPenghuniPembayaran === (int) $idPenghuniUser;
+
+            if (!$bolehAkses && $idPenghuniUser && $idKamarPembayaran && $isUtamaAktif) {
+                $bolehAkses = Penghunian::where('id_penghuni', $idPenghuniUser)
+                    ->where('id_kamar', $idKamarPembayaran)
+                    ->where('status', 'aktif')
+                    ->exists();
+            }
+
+            if (!$bolehAkses) {
                 abort(403, 'Anda tidak memiliki akses untuk mencetak struk pembayaran ini.');
             }
         } elseif ($user->role !== 'pemilik') {

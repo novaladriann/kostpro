@@ -76,6 +76,87 @@ Alpine.data('kpLogin', (roleLabel = '') => ({
     },
 }));
 
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+Alpine.data('kpNotifikasi', () => ({
+    open: false,
+    loading: false,
+    loaded: false,
+    lastFetchedAt: 0,
+    total: 0,
+    komplainBaru: { count: 0, items: [] },
+    pembayaranTerlambat: { count: 0, items: [] },
+
+    init() {
+        this.muatRingkasan();
+    },
+
+    toggle() {
+        this.open = !this.open;
+        if (this.open && (!this.loaded || Date.now() - this.lastFetchedAt > 60000)) {
+            this.muatRingkasan();
+        }
+    },
+
+    async muatRingkasan() {
+        const token = window.localStorage?.getItem('token');
+        if (!token || this.loading) {
+            this.loaded = true;
+            return;
+        }
+
+        this.loading = true;
+        try {
+            const res = await fetchWithTimeout('/api/notifikasi/ringkasan', {
+                headers: {
+                    Accept: 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            if (!res.ok) return;
+            const json = await res.json().catch(() => null);
+            const data = json?.data;
+            if (!data) return;
+
+            this.total = Number(data.total_notifikasi) || 0;
+            this.komplainBaru = {
+                count: Number(data.komplain_baru?.count) || 0,
+                items: Array.isArray(data.komplain_baru?.items) ? data.komplain_baru.items : [],
+            };
+            this.pembayaranTerlambat = {
+                count: Number(data.pembayaran_terlambat?.count) || 0,
+                items: Array.isArray(data.pembayaran_terlambat?.items) ? data.pembayaran_terlambat.items : [],
+            };
+            this.lastFetchedAt = Date.now();
+        } catch (_) {
+            // Gagal secara tenang agar tidak mengganggu halaman aktif
+        } finally {
+            this.loading = false;
+            this.loaded = true;
+        }
+    },
+
+    fmtKamar(no) {
+        const s = String(no ?? '-');
+        return /^\d+$/.test(s) ? s.padStart(2, '0') : s;
+    },
+
+    fmtRp(val) {
+        return 'Rp ' + Math.round(Number(val) || 0).toLocaleString('id-ID');
+    },
+
+    fmtTanggal(iso) {
+        if (!iso) return '-';
+        const [y, m, d] = String(iso).slice(0, 10).split('-');
+        return y && BULAN_PENDEK[Number(m) - 1] ? `${Number(d)} ${BULAN_PENDEK[Number(m) - 1]} ${y}` : '-';
+    },
+
+    labelPrioritas(p) {
+        return { tinggi: 'Prioritas Tinggi', sedang: 'Prioritas Sedang', rendah: 'Prioritas Rendah' }[p] || 'Baru';
+    },
+}));
+
 /**
  * Fetch wrapper dengan AbortController timeout (default 20 detik, aman untuk cold-start TiDB Cloud).
  * Jika request melewati batas waktu, melempar Error dengan `isTimeout = true`.

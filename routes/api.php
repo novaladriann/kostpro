@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KamarController;
 use App\Http\Controllers\KomplainController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\PenghunianController;
 use App\Http\Controllers\PembayaranController;
@@ -124,5 +125,10 @@ Route::middleware('api.contract')->group(function () {
             ->whereNumber('id');
         Route::delete('/komplain/{id}', [KomplainController::class, 'destroy'])
             ->whereNumber('id');
+
+        // =========================
+        // NOTIFIKASI TOPBAR PEMILIK
+        // =========================
+        Route::get('/notifikasi/ringkasan', [NotifikasiController::class, 'ringkasan']);
     });
 });

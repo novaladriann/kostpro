@@ -30,6 +30,7 @@ class Kamar extends Model
 
     protected $fillable = [
         'no_kamar',
+        'lantai',
         'tipe_kamar',
         'harga',
         'harga_tahunan',

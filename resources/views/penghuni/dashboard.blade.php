@@ -140,7 +140,8 @@
                 $kamar = $penghunianAktif->kamar;
                 $noKamarFormatted = $formatNoKamar($kamar->no_kamar);
                 $lantai = $kamar->lantai ?? (is_numeric($kamar->no_kamar) && ((int) $kamar->no_kamar <= 9 || (int) $kamar->no_kamar === 21) ? 1 : 2);
-                $skemaLabel = $penghunianAktif->skema_sewa ? ucfirst($penghunianAktif->skema_sewa) : 'Belum diatur';
+                $skemaAktif = $ringkasanTagihan['skema_sewa'] ?? $penghunianAktif->skema_sewa;
+                $skemaLabel = $skemaAktif ? ucfirst($skemaAktif) : 'Belum diatur';
                 $tanggalMulaiLabel = $penghunianAktif->tanggal_mulai
                     ? $penghunianAktif->tanggal_mulai->format('d M Y')
                     : '-';
