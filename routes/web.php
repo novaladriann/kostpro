@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AkunPasswordController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PenghunianController;
@@ -67,6 +68,9 @@ Route::middleware(['auth', 'pemilik'])->group(function () {
     Route::put('/pengaturan-sewa', [PengaturanSewaController::class, 'update'])
         ->name('pengaturan-sewa.update');
 
+    Route::put('/pengaturan-sewa/profil-kost', [PengaturanSewaController::class, 'updateProfilKost'])
+        ->name('pengaturan-sewa.profil-kost.update');
+
     // Perhitungan DP dan tenggat pelunasan.
     Route::post('/penghunian/{id}/hitung', [
         PenghunianController::class,
@@ -121,6 +125,17 @@ Route::get('/pembayaran/{id}/struk', [PembayaranController::class, 'struk'])
     ->middleware('auth')
     ->whereNumber('id')
     ->name('pembayaran.struk');
+
+
+/*
+|--------------------------------------------------------------------------
+| Keamanan Akun (Pemilik & Penghuni)
+|--------------------------------------------------------------------------
+*/
+
+Route::put('/akun/password', [AkunPasswordController::class, 'update'])
+    ->middleware('auth')
+    ->name('akun.password.update');
 
 
 /*

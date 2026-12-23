@@ -8,7 +8,7 @@
         <span class="tile"><svg class="i"><use href="#i-chart"/></svg></span>
         <div class="page-head-text">
             <h1>Dashboard</h1>
-            <p>Informasi cepat Kost Griya Harmoni</p>
+            <p>Informasi cepat {{ $profilKost->nama_kost ?? 'KOSTPRO' }}</p>
         </div>
         <div class="page-head-actions">
             <a href="{{ route('denah') }}" class="btn-main" id="btn-denah"><svg class="i i-sm"><use href="#i-grid"/></svg>Lihat Denah Lengkap</a>

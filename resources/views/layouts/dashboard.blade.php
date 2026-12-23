@@ -16,6 +16,9 @@
     @php
         $namaUser = auth()->user()?->name ?? 'Pemilik Kost';
         $inisialUser = mb_strtoupper(mb_substr(trim($namaUser), 0, 1)) ?: 'P';
+        $subLabelUser = strcasecmp(trim($namaUser), 'Pemilik Kost') === 0
+            ? (auth()->user()?->email ?? 'Admin Properti')
+            : 'Pemilik Kost';
     @endphp
 
     <!-- Banner Peringatan Koneksi Terputus (Global) -->
@@ -33,7 +36,9 @@
         <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
         <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.7 2.7-2.3-.7-.7-2.3z"/></symbol>
         <symbol id="i-idcard" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h4"/></symbol>
-        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
         <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></symbol>
         <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12v1"/></symbol>
         <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 8l3 3"/></symbol>
@@ -61,23 +66,27 @@
                 <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Tutup menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
             </div>
 
-            <button type="button" class="kost-switch">
+            <a href="{{ route('pengaturan-sewa.index', ['tab' => 'profil']) }}" class="kost-switch">
                 <svg class="i" aria-hidden="true"><use href="#i-building"/></svg>
-                <span><b>Kost Griya Harmoni</b><small>23 Kamar Aktif</small></span>
-            </button>
+                <span><b>{{ $profilKost->nama_kost ?? 'KOSTPRO' }}</b><small>{{ $jumlahKamarAktif ?? 0 }} Kamar Aktif</small></span>
+            </a>
 
-            <p class="nav-label">OPERASIONAL KOS</p>
-            <nav class="nav" aria-label="Operasional kos">
+            <p class="nav-label">OPERASIONAL KOST</p>
+            <nav class="nav" aria-label="Operasional kost">
                 <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Dashboard</a>
                 <a href="{{ route('denah') }}" class="nav-item {{ request()->routeIs('denah') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Denah &amp; Status Kamar</a>
-                <a href="{{ route('pembayaran') }}" class="nav-item {{ request()->routeIs('pembayaran') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Pembayaran &amp; Tagihan</a>
-                <a href="{{ route('komplain') }}" class="nav-item {{ request()->routeIs('komplain') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Komplain &amp; Kerusakan</a>
                 <a href="{{ route('penghuni') }}" class="nav-item {{ request()->routeIs('penghuni') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-idcard"/></svg>Data Penyewa &amp; Arsip</a>
             </nav>
 
-            <p class="nav-label">PENGATURAN</p>
-            <nav class="nav" aria-label="Pengaturan">
-                <a href="{{ route('pengaturan-sewa.index') }}" class="nav-item {{ request()->routeIs('pengaturan-sewa.*') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Pengaturan Sewa</a>
+            <p class="nav-label">KEUANGAN &amp; LAYANAN</p>
+            <nav class="nav" aria-label="Keuangan dan layanan">
+                <a href="{{ route('pembayaran') }}" class="nav-item {{ request()->routeIs('pembayaran') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Pembayaran &amp; Tagihan</a>
+                <a href="{{ route('komplain') }}" class="nav-item {{ request()->routeIs('komplain') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Komplain &amp; Kerusakan</a>
+            </nav>
+
+            <p class="nav-label">SISTEM</p>
+            <nav class="nav" aria-label="Sistem">
+                <a href="{{ route('pengaturan-sewa.index') }}" class="nav-item {{ request()->routeIs('pengaturan-sewa.*') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Pengaturan</a>
             </nav>
 
             <div class="sidebar-foot">
@@ -210,7 +219,7 @@
                         >
                             <span class="user-text">
                                 <b>{{ $namaUser }}</b>
-                                <small>Pemilik Kost</small>
+                                <small>{{ $subLabelUser }}</small>
                             </span>
                             <span class="avatar" aria-hidden="true">{{ $inisialUser }}</span>
                             <svg class="kp-chev i" :class="{ 'is-open': open }" aria-hidden="true"><use href="#i-chev"/></svg>
@@ -234,8 +243,12 @@
                                 <small>{{ auth()->user()?->email ?? 'Pemilik Kost' }}</small>
                             </div>
                             <a href="{{ route('pengaturan-sewa.index') }}" class="kp-dropdown-item" role="menuitem" @click="open = false">
-                                <svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>
-                                Pengaturan Sewa
+                                <svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>
+                                Pengaturan
+                            </a>
+                            <a href="{{ route('pengaturan-sewa.index', ['tab' => 'keamanan']) }}" class="kp-dropdown-item" role="menuitem" @click="open = false">
+                                <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+                                Ubah Kata Sandi
                             </a>
                             <div class="kp-dropdown-sep" role="separator"></div>
                             <form method="POST" action="{{ url('/logout') }}">

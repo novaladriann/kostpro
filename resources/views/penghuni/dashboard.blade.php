@@ -1,6 +1,8 @@
 @php
     $user = auth()->user();
     $namaPenghuni = $penghuni?->nama_penghuni ?? $user?->name ?? 'Penghuni';
+    $passwordErrors = $errors->getBag('passwordUpdate');
+    $hasPasswordErrors = $passwordErrors->any();
     $defaultTab = ($errors->any() || session('active_tab') === 'komplain') ? 'komplain' : 'pembayaran';
 
     $formatRupiah = fn (float|int|null $nominal) => 'Rp ' . number_format((float) ($nominal ?? 0), 0, ',', '.');
@@ -77,6 +79,9 @@
         <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
         <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
         <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 8l3 3"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></symbol>
     </svg>
 
     <!-- Top Header Ringkas -->
@@ -98,6 +103,15 @@
                     <b>{{ $namaPenghuni }}</b>
                 </div>
 
+                <button
+                    type="button"
+                    class="pp-pass-btn"
+                    onclick="window.dispatchEvent(new CustomEvent('kp-open-password'))"
+                >
+                    <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+                    <span>Ubah Sandi</span>
+                </button>
+
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="pp-logout-btn">
@@ -111,8 +125,9 @@
 
     <main
         class="pp-main"
-        x-data="portalPenghuniApp(@js($defaultTab), @js($errors->any()))"
-        @keydown.escape.window="closeModal()"
+        x-data="portalPenghuniApp(@js($defaultTab), @js($errors->any()), @js($hasPasswordErrors))"
+        @kp-open-password.window="openPassModal()"
+        @keydown.escape.window="closeAllModals()"
     >
         <!-- Sapaan Utama -->
         <section class="pp-mobile-greet">
@@ -441,6 +456,119 @@
             </div>
         </section>
 
+        <!-- Modal Ubah Kata Sandi Penghuni -->
+        <div
+            class="pp-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pp-pass-modal-title"
+            x-show="passModalOpen"
+            x-cloak
+            x-transition.opacity.duration.150ms
+            @click.self="closePassModal()"
+        >
+            <div
+                class="pp-modal-box"
+                x-transition:enter="kp-tr-enter"
+                x-transition:enter-start="kp-tr-enter-start"
+                x-transition:enter-end="kp-tr-enter-end"
+            >
+                <div class="pp-modal-head">
+                    <div>
+                        <h2 id="pp-pass-modal-title">Ubah Kata Sandi</h2>
+                        <p>Perbarui kata sandi akun portal penghuni Anda.</p>
+                    </div>
+                    <button type="button" class="pp-icon-btn" aria-label="Tutup modal" @click="closePassModal()">
+                        <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ route('akun.password.update') }}" @submit="handlePassSubmit($event)">
+                    @csrf
+                    @method('PUT')
+                    <div class="pp-modal-body">
+                        <div class="pp-field">
+                            <label for="pp-current-password">Kata Sandi Saat Ini <span class="pp-req" aria-hidden="true">*</span></label>
+                            <div class="pp-pw-wrap">
+                                <input
+                                    id="pp-current-password"
+                                    name="current_password"
+                                    :type="showCurrentPw ? 'text' : 'password'"
+                                    autocomplete="current-password"
+                                    required
+                                    class="pp-input pp-input--pw {{ $passwordErrors->has('current_password') ? 'is-invalid' : '' }}"
+                                    placeholder="Masukkan kata sandi saat ini"
+                                    x-ref="currentPwInput"
+                                    aria-invalid="{{ $passwordErrors->has('current_password') ? 'true' : 'false' }}"
+                                >
+                                <button type="button" class="pp-pw-toggle" :aria-label="showCurrentPw ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'" @click="showCurrentPw = !showCurrentPw">
+                                    <svg class="i" x-show="!showCurrentPw" aria-hidden="true"><use href="#i-eye"/></svg>
+                                    <svg class="i" x-show="showCurrentPw" x-cloak aria-hidden="true"><use href="#i-eye-off"/></svg>
+                                </button>
+                            </div>
+                            @if ($passwordErrors->has('current_password'))
+                                <span class="pp-error" role="alert">{{ $passwordErrors->first('current_password') }}</span>
+                            @endif
+                        </div>
+
+                        <div class="pp-field">
+                            <label for="pp-new-password">Kata Sandi Baru <span class="pp-req" aria-hidden="true">*</span></label>
+                            <div class="pp-pw-wrap">
+                                <input
+                                    id="pp-new-password"
+                                    name="password"
+                                    :type="showNewPw ? 'text' : 'password'"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    required
+                                    class="pp-input pp-input--pw {{ $passwordErrors->has('password') ? 'is-invalid' : '' }}"
+                                    placeholder="Minimal 8 karakter"
+                                    aria-invalid="{{ $passwordErrors->has('password') ? 'true' : 'false' }}"
+                                >
+                                <button type="button" class="pp-pw-toggle" :aria-label="showNewPw ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'" @click="showNewPw = !showNewPw">
+                                    <svg class="i" x-show="!showNewPw" aria-hidden="true"><use href="#i-eye"/></svg>
+                                    <svg class="i" x-show="showNewPw" x-cloak aria-hidden="true"><use href="#i-eye-off"/></svg>
+                                </button>
+                            </div>
+                            @if ($passwordErrors->has('password'))
+                                <span class="pp-error" role="alert">{{ $passwordErrors->first('password') }}</span>
+                            @endif
+                        </div>
+
+                        <div class="pp-field">
+                            <label for="pp-confirm-password">Konfirmasi Kata Sandi Baru <span class="pp-req" aria-hidden="true">*</span></label>
+                            <div class="pp-pw-wrap">
+                                <input
+                                    id="pp-confirm-password"
+                                    name="password_confirmation"
+                                    :type="showConfirmPw ? 'text' : 'password'"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    required
+                                    class="pp-input pp-input--pw"
+                                    placeholder="Ulangi kata sandi baru"
+                                >
+                                <button type="button" class="pp-pw-toggle" :aria-label="showConfirmPw ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'" @click="showConfirmPw = !showConfirmPw">
+                                    <svg class="i" x-show="!showConfirmPw" aria-hidden="true"><use href="#i-eye"/></svg>
+                                    <svg class="i" x-show="showConfirmPw" x-cloak aria-hidden="true"><use href="#i-eye-off"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pp-modal-foot">
+                        <button type="button" class="pp-btn-secondary" @click="closePassModal()" :disabled="passSubmitting">
+                            Batal
+                        </button>
+                        <button type="submit" class="pp-btn-primary" :disabled="passSubmitting" :aria-busy="passSubmitting.toString()">
+                            <span class="pp-spinner" x-show="passSubmitting" x-cloak aria-hidden="true"></span>
+                            <span x-text="passSubmitting ? 'Menyimpan...' : 'Simpan Kata Sandi'">Simpan Kata Sandi</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Modal Kirim Laporan Komplain -->
         <div
             class="pp-modal-backdrop"
@@ -600,19 +728,28 @@
             "use strict";
 
             function registerPortal() {
-                window.Alpine.data("portalPenghuniApp", (defaultTab, openOnErrors) => ({
+                window.Alpine.data("portalPenghuniApp", (defaultTab, openOnErrors, openPassOnErrors) => ({
                     activeTab: defaultTab || "pembayaran",
                     modalOpen: Boolean(openOnErrors),
+                    passModalOpen: Boolean(openPassOnErrors),
                     submitting: false,
+                    passSubmitting: false,
+                    showCurrentPw: false,
+                    showNewPw: false,
+                    showConfirmPw: false,
                     lastOpener: null,
 
                     init() {
-                        this.$watch("modalOpen", (open) => {
-                            document.body.classList.toggle("modal-open", open);
-                        });
+                        const syncLock = () => {
+                            document.body.classList.toggle("modal-open", this.modalOpen || this.passModalOpen);
+                        };
+                        this.$watch("modalOpen", syncLock);
+                        this.$watch("passModalOpen", syncLock);
+                        syncLock();
                         if (this.modalOpen) {
-                            document.body.classList.add("modal-open");
                             this.$nextTick(() => this.$refs.judulInput?.focus());
+                        } else if (this.passModalOpen) {
+                            this.$nextTick(() => this.$refs.currentPwInput?.focus());
                         }
                     },
 
@@ -622,9 +759,30 @@
                         this.$nextTick(() => this.$refs.judulInput?.focus());
                     },
 
+                    openPassModal() {
+                        this.lastOpener = document.activeElement;
+                        this.passModalOpen = true;
+                        this.$nextTick(() => this.$refs.currentPwInput?.focus());
+                    },
+
                     closeModal() {
                         if (!this.modalOpen || this.submitting) return;
                         this.modalOpen = false;
+                        this.restoreFocus();
+                    },
+
+                    closePassModal() {
+                        if (!this.passModalOpen || this.passSubmitting) return;
+                        this.passModalOpen = false;
+                        this.restoreFocus();
+                    },
+
+                    closeAllModals() {
+                        if (this.passModalOpen) this.closePassModal();
+                        else if (this.modalOpen) this.closeModal();
+                    },
+
+                    restoreFocus() {
                         const opener = this.lastOpener;
                         this.lastOpener = null;
                         this.$nextTick(() => {
@@ -640,6 +798,14 @@
                             return;
                         }
                         this.submitting = true;
+                    },
+
+                    handlePassSubmit(event) {
+                        if (this.passSubmitting) {
+                            event.preventDefault();
+                            return;
+                        }
+                        this.passSubmitting = true;
                     },
                 }));
             }

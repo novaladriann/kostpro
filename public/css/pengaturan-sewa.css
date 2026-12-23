@@ -19,6 +19,47 @@
     color: var(--green);
 }
 
+/* ---------- Navigasi 3 Tab ---------- */
+.ps-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+}
+
+.ps-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 15px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ps-tab .i {
+    width: 16px;
+    height: 16px;
+}
+
+.ps-tab:hover {
+    color: var(--ink);
+}
+
+.ps-tab[aria-selected="true"] {
+    background: var(--green);
+    color: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(0, 105, 72, .20);
+}
+
 /* ---------- Grid 2 Kolom ---------- */
 .ps-grid {
     display: grid;
@@ -200,6 +241,85 @@
 .ps-input::placeholder {
     font-weight: 400;
     color: var(--muted-2);
+}
+
+/* Input Teks, Textarea & Password (Tab Profil Kost & Keamanan Akun) */
+.ps-text-input,
+.ps-textarea {
+    width: 100%;
+    min-height: var(--ctrl-h, 40px);
+    padding: 9px var(--ctrl-px, 14px);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--white);
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ps-textarea {
+    min-height: 76px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.ps-text-input:hover,
+.ps-textarea:hover {
+    border-color: #CBD5E1;
+}
+
+.ps-text-input:focus,
+.ps-textarea:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0, 105, 72, .14);
+}
+
+.ps-text-input.is-invalid,
+.ps-textarea.is-invalid {
+    border-color: var(--red-dark);
+    background: #FFF9FA;
+}
+
+.ps-pw-wrap {
+    position: relative;
+}
+
+.ps-text-input--pw {
+    padding-right: 44px;
+}
+
+.ps-pw-toggle {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm, 8px);
+    color: var(--muted);
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.ps-pw-toggle:hover {
+    background: var(--surface-subtle);
+    color: var(--ink);
+}
+
+.ps-pw-toggle .i {
+    width: 17px;
+    height: 17px;
+}
+
+.ps-profil-preview-name {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 800;
+    color: var(--ink);
 }
 
 /* Preview Rupiah Real-time */
