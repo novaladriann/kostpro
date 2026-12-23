@@ -24,7 +24,7 @@ class PenghunianSewaService
             'jenis_pembayaran' => 'dp',
         ]);
 
-        return app(PembayaranController::class)->store($request);
+        return app()->call([app(PembayaranController::class), 'store']);
     }
 
     public function hitung(int $id, string $skemaSewa): array
