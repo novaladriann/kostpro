@@ -88,32 +88,27 @@ class PembayaranController extends Controller
 
     public function struk(Request $request, int $id): Response
     {
-        $pembayaran = Pembayaran::with([
-            'penghunian.kamar.kos',
-            'penghunian.penghuni',
-            'alokasiTagihan.tagihan',
-        ])->find($id);
+        $detail = $this->pembayaranRiwayatService->detailById($id);
 
-        abort_unless($pembayaran, 404, 'Data pembayaran tidak ditemukan.');
+        abort_unless($detail, 404, 'Data pembayaran tidak ditemukan.');
 
         $user = $request->user();
 
         if ($user->role === 'penghuni') {
             $idPenghuniUser = $user->penghuni?->id_penghuni;
-            if (!$idPenghuniUser || (int) $pembayaran->penghunian?->id_penghuni !== (int) $idPenghuniUser) {
+            $idPenghuniPembayaran = $detail['penghunian']['id_penghuni'] ?? null;
+            if (!$idPenghuniUser || (int) $idPenghuniPembayaran !== (int) $idPenghuniUser) {
                 abort(403, 'Anda tidak memiliki akses untuk mencetak struk pembayaran ini.');
             }
         } elseif ($user->role !== 'pemilik') {
             abort(403, 'Akses ditolak.');
         }
 
-        $detail = $this->pembayaranRiwayatService->detailUntukPembayaran($pembayaran);
-
         $pdf = Pdf::loadView('pdf.struk-pembayaran', [
             'detail' => $detail,
             'tanggalCetak' => now()->timezone('Asia/Jakarta'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->stream("Struk-KOSTPRO-{$pembayaran->id_pembayaran}.pdf");
+        return $pdf->stream("Struk-KOSTPRO-{$detail['id_pembayaran']}.pdf");
     }
 }

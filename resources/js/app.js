@@ -77,10 +77,10 @@ Alpine.data('kpLogin', (roleLabel = '') => ({
 }));
 
 /**
- * Fetch wrapper dengan AbortController timeout (default 12 detik).
+ * Fetch wrapper dengan AbortController timeout (default 20 detik, aman untuk cold-start TiDB Cloud).
  * Jika request melewati batas waktu, melempar Error dengan `isTimeout = true`.
  */
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
     const controller = new AbortController();
     const externalSignal = options.signal;
     let timedOut = false;

@@ -11,6 +11,7 @@ use App\Models\Tagihan;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PembayaranRiwayatService
 {
@@ -95,13 +96,9 @@ class PembayaranRiwayatService
 
     public function show(int $id): array
     {
-        $pembayaran = Pembayaran::with([
-            'penghunian.kamar.kos',
-            'penghunian.penghuni',
-            'alokasiTagihan.tagihan',
-        ])->find($id);
+        $detail = $this->detailById($id);
 
-        if (!$pembayaran) {
+        if (!$detail) {
             throw new PembayaranDomainException(
                 404,
                 'Data pembayaran tidak ditemukan.',
@@ -111,113 +108,262 @@ class PembayaranRiwayatService
 
         return [
             'message' => 'Detail pembayaran berhasil diambil.',
-            'data' => $this->detailUntukPembayaran($pembayaran),
+            'data' => $detail,
         ];
     }
 
     public function detailUntukPembayaran(Pembayaran $pembayaran): array
     {
-        $pembayaran->loadMissing([
-            'penghunian.kamar.kos',
-            'penghunian.penghuni',
-            'alokasiTagihan.tagihan',
-        ]);
+        return $this->detailById((int) $pembayaran->id_pembayaran) ?? [];
+    }
 
-        $tagihanTerkait = $pembayaran->alokasiTagihan->first()?->tagihan;
-        $skema = $pembayaran->penghunian?->skema_sewa;
+    /**
+     * Mengambil detail lengkap pembayaran + rangkaian DP->Lunas dalam 2 query SQL
+     * (menghindari N+1 Eloquent & hidden accessor query pada TiDB Cloud).
+     */
+    public function detailById(int $id): ?array
+    {
+        $row = DB::table('pembayaran as p')
+            ->leftJoin('penghunian as ph', 'ph.id_penghunian', '=', 'p.id_penghunian')
+            ->leftJoin('kamar as k', 'k.id_kamar', '=', 'ph.id_kamar')
+            ->leftJoin('kos', 'kos.id_kost', '=', 'k.id_kost')
+            ->leftJoin('penghuni as pg', 'pg.id_penghuni', '=', 'ph.id_penghuni')
+            ->leftJoin('alokasi_pembayaran as ap', 'ap.id_pembayaran', '=', 'p.id_pembayaran')
+            ->leftJoin('tagihan as t', 't.id_tagihan', '=', 'ap.id_tagihan')
+            ->where('p.id_pembayaran', $id)
+            ->select([
+                'p.id_pembayaran',
+                'p.id_penghunian',
+                'p.jenis_pembayaran',
+                'p.tanggal_bayar',
+                'p.periode_tagihan',
+                'p.jumlah',
+                'p.metode_pembayaran',
+                'p.bukti_pembayaran',
+                'p.status',
+                'p.created_at',
+                'p.updated_at',
+                'ph.id_kamar as ph_id_kamar',
+                'ph.id_penghuni as ph_id_penghuni',
+                'ph.tanggal_mulai as ph_tanggal_mulai',
+                'ph.tanggal_selesai as ph_tanggal_selesai',
+                'ph.status as ph_status',
+                'ph.penyewa_utama as ph_penyewa_utama',
+                'ph.skema_sewa as ph_skema_sewa',
+                'ph.total_sewa as ph_total_sewa',
+                'ph.dp_minimum as ph_dp_minimum',
+                'ph.tenggat_pelunasan as ph_tenggat_pelunasan',
+                'ph.status_pembayaran as ph_status_pembayaran',
+                'k.no_kamar as k_no_kamar',
+                'k.lantai as k_lantai',
+                'k.tipe_kamar as k_tipe_kamar',
+                'k.harga as k_harga',
+                'k.id_kost as k_id_kost',
+                'kos.nama_kost as kos_nama_kost',
+                'kos.alamat as kos_alamat',
+                'pg.nama_penghuni as pg_nama_penghuni',
+                'pg.no_telepon as pg_no_telepon',
+                'pg.email as pg_email',
+                't.id_tagihan as t_id_tagihan',
+                't.jenis_tagihan as t_jenis_tagihan',
+                't.periode as t_periode',
+                't.jatuh_tempo as t_jatuh_tempo',
+                't.jumlah_tagihan as t_jumlah_tagihan',
+                't.jumlah_terbayar as t_jumlah_terbayar',
+                't.sisa_tagihan as t_sisa_tagihan',
+                't.status as t_status',
+            ])
+            ->first();
 
-        if ($tagihanTerkait) {
-            $peerIds = AlokasiPembayaran::where('id_tagihan', $tagihanTerkait->id_tagihan)
-                ->pluck('id_pembayaran')
-                ->push($pembayaran->id_pembayaran)
-                ->unique()
-                ->all();
+        if (!$row) {
+            return null;
+        }
 
-            $peerPembayaran = Pembayaran::whereIn('id_pembayaran', $peerIds)
-                ->orderBy('tanggal_bayar')
-                ->orderBy('id_pembayaran')
-                ->get();
+        $skema = $row->ph_skema_sewa;
+        $tagihan = $row->t_id_tagihan ? (object) [
+            'id_tagihan' => $row->t_id_tagihan,
+            'jenis_tagihan' => $row->t_jenis_tagihan,
+            'periode' => $row->t_periode,
+            'jatuh_tempo' => $row->t_jatuh_tempo,
+            'jumlah_tagihan' => $row->t_jumlah_tagihan,
+            'jumlah_terbayar' => $row->t_jumlah_terbayar,
+            'sisa_tagihan' => $row->t_sisa_tagihan,
+            'status' => $row->t_status,
+        ] : null;
+
+        if ($tagihan) {
+            $peerPembayaran = DB::table('pembayaran as p')
+                ->where(function ($q) use ($row, $tagihan) {
+                    $q->where('p.id_pembayaran', $row->id_pembayaran)
+                        ->orWhereExists(function ($sub) use ($tagihan) {
+                            $sub->select(DB::raw(1))
+                                ->from('alokasi_pembayaran as ap')
+                                ->whereColumn('ap.id_pembayaran', 'p.id_pembayaran')
+                                ->where('ap.id_tagihan', $tagihan->id_tagihan);
+                        });
+                })
+                ->orderBy('p.tanggal_bayar')
+                ->orderBy('p.id_pembayaran')
+                ->get([
+                    'p.id_pembayaran',
+                    'p.jenis_pembayaran',
+                    'p.tanggal_bayar',
+                    'p.jumlah',
+                    'p.metode_pembayaran',
+                    'p.status',
+                    'p.created_at',
+                ]);
         } elseif ($skema === 'tahunan') {
-            $tagihanTerkait = Tagihan::where('id_penghunian', $pembayaran->id_penghunian)
+            $tagihan = DB::table('tagihan')
+                ->where('id_penghunian', $row->id_penghunian)
                 ->where('jenis_tagihan', 'tahunan')
                 ->first();
 
-            $peerPembayaran = Pembayaran::where('id_penghunian', $pembayaran->id_penghunian)
+            $peerPembayaran = DB::table('pembayaran')
+                ->where('id_penghunian', $row->id_penghunian)
                 ->orderBy('tanggal_bayar')
                 ->orderBy('id_pembayaran')
-                ->get();
-        } elseif ($skema === 'bulanan' && $pembayaran->periode_tagihan) {
-            $periodeStr = Carbon::parse($pembayaran->periode_tagihan)
+                ->get([
+                    'id_pembayaran',
+                    'jenis_pembayaran',
+                    'tanggal_bayar',
+                    'jumlah',
+                    'metode_pembayaran',
+                    'status',
+                    'created_at',
+                ]);
+        } elseif ($skema === 'bulanan' && $row->periode_tagihan) {
+            $periodeStr = Carbon::parse($row->periode_tagihan)
                 ->startOfMonth()
                 ->toDateString();
 
-            $tagihanTerkait = Tagihan::where('id_penghunian', $pembayaran->id_penghunian)
+            $tagihan = DB::table('tagihan')
+                ->where('id_penghunian', $row->id_penghunian)
                 ->whereDate('periode', $periodeStr)
                 ->first();
 
-            $peerPembayaran = Pembayaran::where('id_penghunian', $pembayaran->id_penghunian)
+            $peerPembayaran = DB::table('pembayaran')
+                ->where('id_penghunian', $row->id_penghunian)
                 ->whereDate('periode_tagihan', $periodeStr)
                 ->orderBy('tanggal_bayar')
                 ->orderBy('id_pembayaran')
-                ->get();
+                ->get([
+                    'id_pembayaran',
+                    'jenis_pembayaran',
+                    'tanggal_bayar',
+                    'jumlah',
+                    'metode_pembayaran',
+                    'status',
+                    'created_at',
+                ]);
         } else {
-            $peerPembayaran = new Collection([$pembayaran]);
+            $peerPembayaran = collect([$row]);
         }
 
-        $aktifPeers = $peerPembayaran->filter(fn (Pembayaran $item) => $item->status !== 'ditolak');
-        $adaDpAtauCicilan = in_array($pembayaran->jenis_pembayaran, ['dp', 'cicilan'], true)
-            || $aktifPeers->contains(fn (Pembayaran $item) => in_array($item->jenis_pembayaran, ['dp', 'cicilan'], true));
+        $aktifPeers = $peerPembayaran->filter(fn ($item) => $item->status !== 'ditolak');
+        $adaDpAtauCicilan = in_array($row->jenis_pembayaran, ['dp', 'cicilan'], true)
+            || $aktifPeers->contains(fn ($item) => in_array($item->jenis_pembayaran, ['dp', 'cicilan'], true));
 
         $isRangkaianAwal = $adaDpAtauCicilan || $aktifPeers->count() > 1;
 
         $rangkaian = $isRangkaianAwal
-            ? $peerPembayaran->map(fn (Pembayaran $item) => [
-                'id_pembayaran' => $item->id_pembayaran,
+            ? $peerPembayaran->map(fn ($item) => [
+                'id_pembayaran' => (int) $item->id_pembayaran,
                 'jenis_pembayaran' => $item->jenis_pembayaran,
                 'tanggal_bayar' => $item->tanggal_bayar
                     ? Carbon::parse($item->tanggal_bayar)->toDateString()
-                    : $item->created_at?->toDateString(),
+                    : ($item->created_at ? Carbon::parse($item->created_at)->toDateString() : null),
                 'jumlah' => (float) $item->jumlah,
                 'metode_pembayaran' => $item->metode_pembayaran ?? '-',
                 'status' => $item->status,
-                'is_current' => $item->id_pembayaran === $pembayaran->id_pembayaran,
+                'is_current' => (int) $item->id_pembayaran === (int) $row->id_pembayaran,
             ])->values()->all()
             : [];
 
         $terbayarPeers = round((float) $peerPembayaran->where('status', 'terverifikasi')->sum('jumlah'), 2);
-        $jumlahTagihan = $tagihanTerkait
-            ? (float) $tagihanTerkait->jumlah_tagihan
-            : (float) ($pembayaran->penghunian?->total_sewa ?? $pembayaran->jumlah ?? 0);
-        $jumlahTerbayar = $tagihanTerkait
-            ? (float) $tagihanTerkait->jumlah_terbayar
+        $jumlahTagihan = $tagihan
+            ? (float) $tagihan->jumlah_tagihan
+            : (float) ($row->ph_total_sewa ?? $row->jumlah ?? 0);
+        $jumlahTerbayar = $tagihan
+            ? (float) $tagihan->jumlah_terbayar
             : $terbayarPeers;
-        $sisaTagihan = $tagihanTerkait
-            ? (float) $tagihanTerkait->sisa_tagihan
+        $sisaTagihan = $tagihan
+            ? (float) $tagihan->sisa_tagihan
             : max(0.0, round($jumlahTagihan - $jumlahTerbayar, 2));
-        $statusTagihan = $tagihanTerkait?->status
+        $statusTagihan = $tagihan?->status
             ?? ($sisaTagihan <= 0 && $jumlahTagihan > 0
                 ? 'sudah_lunas'
                 : ($jumlahTerbayar > 0 ? 'belum_lunas' : 'belum_bayar'));
 
         $periodeLabel = '-';
-        if ($tagihanTerkait?->periode) {
-            $periodeLabel = $this->formatBulanTahunId(Carbon::parse($tagihanTerkait->periode));
-        } elseif ($tagihanTerkait?->jenis_tagihan === 'tahunan' || $skema === 'tahunan') {
+        if ($tagihan?->periode) {
+            $periodeLabel = $this->formatBulanTahunId(Carbon::parse($tagihan->periode));
+        } elseif ($tagihan?->jenis_tagihan === 'tahunan' || $skema === 'tahunan') {
             $periodeLabel = 'Sewa Tahunan';
-        } elseif ($pembayaran->periode_tagihan) {
-            $periodeLabel = $this->formatBulanTahunId(Carbon::parse($pembayaran->periode_tagihan));
+        } elseif ($row->periode_tagihan) {
+            $periodeLabel = $this->formatBulanTahunId(Carbon::parse($row->periode_tagihan));
         }
 
         $buktiUrl = null;
-        if (!empty($pembayaran->bukti_pembayaran)) {
-            $buktiPath = trim((string) $pembayaran->bukti_pembayaran);
+        if (!empty($row->bukti_pembayaran)) {
+            $buktiPath = trim((string) $row->bukti_pembayaran);
             $buktiUrl = (preg_match('#^https?://#i', $buktiPath) || str_starts_with($buktiPath, '/'))
                 ? $buktiPath
                 : asset('storage/' . ltrim($buktiPath, '/'));
         }
 
-        return array_merge($pembayaran->toArray(), [
-            'nomor_referensi' => 'KP-' . str_pad((string) $pembayaran->id_pembayaran, 5, '0', STR_PAD_LEFT),
+        $penghunianData = $row->id_penghunian ? [
+            'id_penghunian' => (int) $row->id_penghunian,
+            'id_kamar' => $row->ph_id_kamar !== null ? (int) $row->ph_id_kamar : null,
+            'id_penghuni' => $row->ph_id_penghuni !== null ? (int) $row->ph_id_penghuni : null,
+            'tanggal_mulai' => $row->ph_tanggal_mulai,
+            'tanggal_selesai' => $row->ph_tanggal_selesai,
+            'status' => $row->ph_status,
+            'penyewa_utama' => (bool) $row->ph_penyewa_utama,
+            'skema_sewa' => $row->ph_skema_sewa,
+            'total_sewa' => $row->ph_total_sewa !== null ? (float) $row->ph_total_sewa : null,
+            'dp_minimum' => $row->ph_dp_minimum !== null ? (float) $row->ph_dp_minimum : null,
+            'tenggat_pelunasan' => $row->ph_tenggat_pelunasan,
+            'status_pembayaran' => $row->ph_status_pembayaran,
+            'kamar' => $row->ph_id_kamar !== null ? [
+                'id_kamar' => (int) $row->ph_id_kamar,
+                'no_kamar' => $row->k_no_kamar,
+                'lantai' => $row->k_lantai !== null ? (int) $row->k_lantai : null,
+                'tipe_kamar' => $row->k_tipe_kamar,
+                'harga' => $row->k_harga !== null ? (float) $row->k_harga : null,
+                'id_kost' => $row->k_id_kost !== null ? (int) $row->k_id_kost : null,
+                'kos' => $row->k_id_kost !== null ? [
+                    'id_kost' => (int) $row->k_id_kost,
+                    'nama_kost' => $row->kos_nama_kost,
+                    'alamat' => $row->kos_alamat,
+                ] : null,
+            ] : null,
+            'penghuni' => $row->ph_id_penghuni !== null ? [
+                'id_penghuni' => (int) $row->ph_id_penghuni,
+                'nama_penghuni' => $row->pg_nama_penghuni,
+                'no_telepon' => $row->pg_no_telepon,
+                'email' => $row->pg_email,
+            ] : null,
+        ] : null;
+
+        return [
+            'id_pembayaran' => (int) $row->id_pembayaran,
+            'id_penghunian' => $row->id_penghunian !== null ? (int) $row->id_penghunian : null,
+            'jenis_pembayaran' => $row->jenis_pembayaran,
+            'tanggal_bayar' => $row->tanggal_bayar
+                ? Carbon::parse($row->tanggal_bayar)->toDateString()
+                : null,
+            'periode_tagihan' => $row->periode_tagihan
+                ? Carbon::parse($row->periode_tagihan)->toDateString()
+                : null,
+            'jumlah' => number_format((float) $row->jumlah, 2, '.', ''),
+            'metode_pembayaran' => $row->metode_pembayaran,
+            'bukti_pembayaran' => $row->bukti_pembayaran,
+            'status' => $row->status,
+            'created_at' => $row->created_at,
+            'updated_at' => $row->updated_at,
+            'penghunian' => $penghunianData,
+            'nomor_referensi' => 'KP-' . str_pad((string) $row->id_pembayaran, 5, '0', STR_PAD_LEFT),
             'periode_label' => $periodeLabel,
             'bukti_pembayaran_url' => $buktiUrl,
             'is_rangkaian_awal' => $isRangkaianAwal,
@@ -228,8 +374,8 @@ class PembayaranRiwayatService
                 'sisa_tagihan' => $sisaTagihan,
                 'status' => $statusTagihan,
             ],
-            'struk_url' => route('pembayaran.struk', ['id' => $pembayaran->id_pembayaran]),
-        ]);
+            'struk_url' => route('pembayaran.struk', ['id' => $row->id_pembayaran]),
+        ];
     }
 
     public function riwayat(array $validated): array

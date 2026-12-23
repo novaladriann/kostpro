@@ -84,7 +84,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 4500);
   }
 
-  async function pbFetch(url, opts = {}, timeoutMs = 12000) {
+  async function pbFetch(url, opts = {}, timeoutMs = 20000) {
     if (window.KostProUI?.fetchWithTimeout) {
       return window.KostProUI.fetchWithTimeout(url, opts, timeoutMs);
     }
@@ -111,7 +111,7 @@
     const opts = { method, headers: { Accept: "application/json", ...AUTH } };
     if (body !== undefined) { opts.body = isForm ? body : JSON.stringify(body); if (!isForm) opts.headers["Content-Type"] = "application/json"; }
     let res;
-    try { res = await pbFetch(url, opts, 12000); }
+    try { res = await pbFetch(url, opts, 20000); }
     catch (err) {
       const e = new Error("offline"); e.offline = true;
       e.userMessage = err?.isTimeout || err?.name === "AbortError"
@@ -197,8 +197,8 @@
     const s = p.toString(); return s ? "?" + s : "";
   };
 
-  async function getJson(url, signal) {
-    const res = await pbFetch(url, { headers: { Accept: "application/json", ...AUTH }, signal }, 12000);
+  async function getJson(url, signal, timeoutMs = 20000) {
+    const res = await pbFetch(url, { headers: { Accept: "application/json", ...AUTH }, signal }, timeoutMs);
     if (res.status === 401) { localStorage.removeItem("token"); location.href = "/login"; const e = new Error("unauth"); e.unauth = true; throw e; }
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
@@ -448,7 +448,7 @@ function renderStats(tagihan) {
     const slowTimer = setTimeout(() => {
       if (seq === muatSeq && state.loading) { state.slow = true; render(); }
     }, 4000);
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       const [rows, stat, riw] = await Promise.all([muatPenghunian(ctrl.signal), ambilPerKamar({}, ctrl.signal), ambilRiwayat({}, ctrl.signal)]);
       if (seq !== muatSeq) return;
@@ -472,7 +472,7 @@ function renderStats(tagihan) {
     const slowTimer = setTimeout(() => {
       if (seq === daftarSeq && state.listLoading) { state.slow = true; render(); }
     }, 4000);
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       if (data.key[state.tab] !== JSON.stringify(filterBE(state.tab))) { state.listLoading = true; render(); }
       const h = await ambilDaftar(state.tab, ctrl.signal);
@@ -910,23 +910,42 @@ function renderStats(tagihan) {
     return html;
   };
 
+  let detCtrl = null;
+  let detSlowTimer = null;
+
+  const cancelDetailReq = () => {
+    if (detSlowTimer) { clearTimeout(detSlowTimer); detSlowTimer = null; }
+    if (detCtrl) { detCtrl.abort(); detCtrl = null; }
+  };
+
   async function bukaDetail(idPembayaran) {
     if (!idPembayaran) return;
+    cancelDetailReq();
     const seq = ++detSeq;
     detLastId = idPembayaran;
-    $("d-judul").textContent = "Detail Pembayaran";
-    $("d-struk").hidden = true;
-    $("d-body").innerHTML = `<div class="kp-skeleton-stack" aria-busy="true" aria-label="Memuat detail pembayaran">
+    detCtrl = new AbortController();
+    const renderDetSkeleton = (slow) => `<div class="kp-skeleton-stack" aria-busy="true" aria-label="Memuat detail pembayaran">
+      ${slow ? '<p class="kp-slow-notice" role="status" style="margin-bottom:8px">Masih memuat detail pembayaran, mohon tunggu sebentar...</p>' : ""}
       <span class="kp-skeleton kp-skeleton--title" style="height:64px;border-radius:12px"></span>
       <span class="kp-skeleton kp-skeleton--text"></span>
       <span class="kp-skeleton kp-skeleton--text" style="width:78%"></span>
       <span class="kp-skeleton kp-skeleton--text" style="width:62%"></span>
     </div>`;
+
+    $("d-judul").textContent = "Detail Pembayaran";
+    $("d-struk").hidden = true;
+    $("d-body").innerHTML = renderDetSkeleton(false);
     $("pb-det").hidden = false;
     document.body.style.overflow = "hidden";
 
+    detSlowTimer = setTimeout(() => {
+      if (seq === detSeq && !$("pb-det").hidden) {
+        $("d-body").innerHTML = renderDetSkeleton(true);
+      }
+    }, 4000);
+
     try {
-      const json = await getJson(`/api/pembayaran/${idPembayaran}`);
+      const json = await getJson(`/api/pembayaran/${idPembayaran}`, detCtrl.signal, 20000);
       if (seq !== detSeq || $("pb-det").hidden) return;
       const d = json.data || {};
       $("d-body").innerHTML = renderDetailHtml(d);
@@ -936,10 +955,15 @@ function renderStats(tagihan) {
     } catch (e) {
       if (seq !== detSeq || e.unauth || $("pb-det").hidden) return;
       $("d-body").innerHTML = `<div class="pb-d-err"><b>Gagal memuat detail pembayaran</b>${esc(pesanGalat(e))}<br><button type="button" data-det-retry>Coba Lagi</button></div>`;
+    } finally {
+      if (seq === detSeq) {
+        if (detSlowTimer) { clearTimeout(detSlowTimer); detSlowTimer = null; }
+        detCtrl = null;
+      }
     }
   }
 
-  const tutupDetail = () => { detSeq++; $("pb-det").hidden = true; document.body.style.overflow = ""; };
+  const tutupDetail = () => { detSeq++; cancelDetailReq(); $("pb-det").hidden = true; document.body.style.overflow = ""; };
 
   /* ---------------------------------------------------------
      Event
