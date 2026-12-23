@@ -1,0 +1,543 @@
+/* =========================================================
+   HALAMAN PENGATURAN SEWA — public/css/pengaturan-sewa.css
+   Memakai design tokens dari public/css/dashboard.css
+   Responsif: 1 kolom mobile (360px+) | 2 kolom desktop (1024px+)
+========================================================= */
+
+.ps {
+    display: grid;
+    gap: 18px;
+}
+
+.ps .page-head.page-head--plain {
+    margin-top: 4px;
+    align-items: center;
+}
+
+.ps .page-head--plain .tile {
+    background: var(--green-soft);
+    color: var(--green);
+}
+
+/* ---------- Grid 2 Kolom ---------- */
+.ps-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .ps-grid {
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+        gap: 20px;
+    }
+}
+
+/* ---------- Kartu Form Utama ---------- */
+.ps-card {
+    overflow: hidden;
+}
+
+.ps-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--line-2);
+}
+
+.ps-card-head h2 {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+}
+
+.ps-card-head p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.ps-card-body {
+    display: grid;
+    gap: 18px;
+    padding: 20px 22px;
+}
+
+/* Banner Konfirmasi Sukses */
+.ps-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--status-lunas-border);
+    border-radius: var(--radius-md);
+    background: var(--status-lunas-bg);
+    color: var(--status-lunas-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.ps-alert .i {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.ps-alert-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.ps-alert-close {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: -2px -4px -2px 0;
+    border-radius: 6px;
+    color: var(--status-lunas-text);
+    transition: background var(--dur-fast) var(--ease-out);
+}
+
+.ps-alert-close:hover {
+    background: rgba(0, 81, 55, .10);
+}
+
+.ps-alert-close .i {
+    width: 14px;
+    height: 14px;
+    margin-top: 0;
+}
+
+/* Field & Input Mata Uang */
+.ps-field {
+    display: grid;
+    gap: 8px;
+}
+
+.ps-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.ps-req {
+    color: var(--red-dark);
+}
+
+.ps-input-group {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--white);
+    overflow: hidden;
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ps-input-group:hover {
+    border-color: #CBD5E1;
+}
+
+.ps-input-group:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0, 105, 72, .14);
+}
+
+.ps-input-group.is-invalid {
+    border-color: var(--red-dark);
+    background: #FFF9FA;
+}
+
+.ps-input-group.is-invalid:focus-within {
+    box-shadow: 0 0 0 3px rgba(186, 0, 53, .14);
+}
+
+.ps-prefix {
+    display: grid;
+    place-items: center;
+    padding: 0 14px;
+    border-right: 1px solid var(--line-2);
+    background: #F8FAFC;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    user-select: none;
+}
+
+.ps-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.ps-input:focus {
+    outline: none;
+}
+
+.ps-input::placeholder {
+    font-weight: 400;
+    color: var(--muted-2);
+}
+
+/* Preview Rupiah Real-time */
+.ps-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: #F8FAFC;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.ps-preview strong {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+}
+
+.ps-preview.is-invalid strong {
+    color: var(--red-dark);
+}
+
+.ps-help {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.ps-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--red-dark);
+}
+
+.ps-error .i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+/* Quick Preset Nominal */
+.ps-presets-block {
+    display: grid;
+    gap: 8px;
+}
+
+.ps-presets-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.ps-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ps-preset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.ps-preset:hover {
+    border-color: var(--green);
+    background: #F0FAF4;
+    color: var(--green-d);
+}
+
+.ps-preset:active {
+    transform: scale(.97);
+}
+
+.ps-preset.is-selected {
+    border-color: var(--green);
+    background: var(--green-soft);
+    color: var(--green-d);
+    box-shadow: inset 0 0 0 1px var(--green);
+}
+
+/* Footer Form */
+.ps-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 22px;
+    border-top: 1px solid var(--line-2);
+    background: #F8FAFC;
+}
+
+.ps-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: var(--green);
+    color: var(--white);
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0, 105, 72, .18);
+    transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) ease;
+}
+
+.ps-btn-primary:hover:not(:disabled) {
+    background: var(--green-d);
+}
+
+.ps-btn-primary:active:not(:disabled) {
+    transform: scale(.985);
+}
+
+.ps-btn-primary:disabled {
+    opacity: .72;
+    cursor: wait;
+}
+
+.ps-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.ps-btn-secondary:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: #CBD5E1;
+}
+
+@keyframes ps-spin {
+    to { transform: rotate(360deg); }
+}
+
+.ps-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, .35);
+    border-top-color: var(--white);
+    border-radius: 50%;
+    animation: ps-spin .7s linear infinite;
+    flex-shrink: 0;
+}
+
+/* ---------- Kolom Samping (Ringkasan & Panduan) ---------- */
+.ps-aside {
+    display: grid;
+    gap: 16px;
+}
+
+.ps-summary {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+}
+
+.ps-summary-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ps-summary-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.ps-summary-val {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+}
+
+.ps-summary-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-2);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.ps-summary-meta .i {
+    width: 15px;
+    height: 15px;
+    color: var(--muted-2);
+}
+
+.ps-guide {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+}
+
+.ps-guide h3 {
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.ps-guide-list {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+.ps-guide-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.ps-guide-bullet {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 6px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.ps-guide-list b {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.ps-guide-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-2);
+}
+
+.ps-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.ps-link:hover {
+    background: var(--green-soft);
+    color: var(--green-d);
+}
+
+.ps-link .i {
+    width: 15px;
+    height: 15px;
+}
+
+@media (max-width: 599px) {
+    .ps-card-head,
+    .ps-card-body,
+    .ps-card-foot,
+    .ps-summary,
+    .ps-guide {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .ps-card-foot {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .ps-summary-val {
+        font-size: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ps-input-group,
+    .ps-preset,
+    .ps-btn-primary,
+    .ps-btn-secondary,
+    .ps-link,
+    .ps-alert-close {
+        transition: none !important;
+    }
+
+    .ps-spinner {
+        animation: none !important;
+    }
+}
