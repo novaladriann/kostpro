@@ -17,6 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/login.css">
+    @vite(['resources/js/app.js'])
 </head>
 
 <body class="page-login">
@@ -35,11 +36,11 @@
 
     <main class="login" id="login" data-role="{{ $role ?? 'pemilik' }}" data-error="{{ $errors->first() }}">
 
-        <!-- Sisi kiri: identitas + ilustrasi rumah (rumah berada di belakang kartu) -->
+        <!-- Sisi kiri: identitas + ilustrasi rumah -->
         <section class="stage">
             <div class="stage-text">
                 <div class="brand">
-                    <svg class="ic brand-ic"><use href="#i-home"/></svg>
+                    <svg class="ic brand-ic" aria-hidden="true"><use href="#i-home"/></svg>
                     <span class="brand-name">KOST<b>PRO</b></span>
                 </div>
                 <h2 class="tagline">Kelola Kost Lebih Mudah, Lebih Teratur</h2>
@@ -48,8 +49,8 @@
             <img class="house" src="{{ asset('images/rumah-kost.webp') }}" alt="Ilustrasi rumah kost">
         </section>
 
-        <!-- Kartu login -->
-        <section class="card">
+        <!-- Kartu login (Alpine.js sinkron dengan login.js) -->
+        <section class="card" x-data="kpLogin(@js($roleName))">
             <h1 class="login-title">Login {{ $roleName }}</h1>
             <p class="login-sub">{{ $isPemilik ? 'Masuk untuk mengakses dashboard manajemen kost Anda.' : 'Masuk untuk melihat tagihan dan informasi kamar Anda.' }}</p>
             <div class="bar" aria-hidden="true"></div>
@@ -66,7 +67,7 @@
                         <b class="req" aria-hidden="true">*</b>
                     </label>
                     <div class="input-wrap">
-                        <svg class="ic ic-left"><use href="#i-mail"/></svg>
+                        <svg class="ic ic-left" aria-hidden="true"><use href="#i-mail"/></svg>
                         <input type="text" id="email" name="email" value="{{ old('email') }}" placeholder="adminkos@gmail.com" autocomplete="username" required>
                         <svg class="ic ic-right ic-error" aria-hidden="true"><use href="#i-xcircle"/></svg>
                     </div>
@@ -79,10 +80,17 @@
                         <b class="req" aria-hidden="true">*</b>
                     </label>
                     <div class="input-wrap">
-                        <svg class="ic ic-left"><use href="#i-lock"/></svg>
+                        <svg class="ic ic-left" aria-hidden="true"><use href="#i-lock"/></svg>
                         <input type="password" id="password" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
-                        <button type="button" class="toggle-pw" id="toggle-pw" aria-label="Tampilkan kata sandi">
-                            <svg class="ic"><use href="#i-eye"/></svg>
+                        <button
+                            type="button"
+                            class="toggle-pw"
+                            id="toggle-pw"
+                            aria-label="Tampilkan kata sandi"
+                            :aria-pressed="showPassword.toString()"
+                            :class="{ 'is-visible': showPassword }"
+                        >
+                            <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>
                         </button>
                     </div>
                 </div>
@@ -92,9 +100,16 @@
                     <span></span>
                 </div>
 
-                <button type="submit" class="btn btn-primary" id="btn-submit">
-                    <svg class="ic"><use href="#i-login"/></svg>
-                    <span>Masuk Sebagai {{ $roleName }}</span>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="btn-submit"
+                    :class="{ 'is-loading': submitting }"
+                    :aria-busy="submitting.toString()"
+                >
+                    <svg class="ic" x-show="!submitting" aria-hidden="true"><use href="#i-login"/></svg>
+                    <span class="btn-spinner" x-show="submitting" x-cloak aria-hidden="true"></span>
+                    <span x-text="submitting ? 'Memproses...' : defaultLabel">Masuk Sebagai {{ $roleName }}</span>
                 </button>
             </form>
 

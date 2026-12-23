@@ -15,7 +15,11 @@ Dokumen ini menjadi acuan utama bagi agen AI dan developer saat melanjutkan peng
 
 ## 2. Arsitektur & Konvensi Teknis
 
-- **Stack Utama**: Laravel 12, PHP 8.2+, Laravel Sanctum 4, Blade + CSS/Vanilla JS (`public/css/`, `public/js/`), Tailwind CSS v4 + Vite 7 (`package.json`), PHPUnit 11, Docker multi-stage (Node 22 + PHP 8.2 Apache di port `10000`).
+- **Stack Utama**: Laravel 12, PHP 8.2+, Laravel Sanctum 4, **Blade + Alpine.js (via Vite 7) + CSS Modular (`public/css/`)** tanpa mengimpor Tailwind CSS (`resources/css/app.css`) ke layout, PHPUnit 11, Docker multi-stage (Node 22 + PHP 8.2 Apache di port `10000`).
+- **Keputusan Resmi Frontend (Fase 4.0–4.4)**:
+  - Seluruh halaman UI KOSTPRO menggunakan **Blade + Alpine.js (`resources/js/app.js` dimuat lewat `@vite(['resources/js/app.js'])`) + CSS Modular di `public/css/`**.
+  - **Dilarang** mengimpor Tailwind CSS (`resources/css/app.css`) ke layout Blade agar tidak memicu konflik CSS reset dengan halaman yang sudah berjalan.
+  - Gunakan shared design tokens dan komponen reusable (`.kp-badge`, `.kp-skeleton`, `.kp-empty`) di `public/css/dashboard.css` serta bridge global `window.KostProUI.toast(message, type)` untuk notifikasi lintas Vanilla JS & Alpine.js.
 - **Konvensi Bahasa**:
   - Gunakan **Bahasa Indonesia** untuk nama entitas domain, kolom tabel, route, pesan validasi, dan teks UI (`Kamar`, `Penghuni`, `Penghunian`, `Tagihan`, `Pembayaran`, `AlokasiPembayaran`, `PengaturanSewa`, `Komplain`).
   - Gunakan **Bahasa Inggris** standar Laravel hanya untuk konvensi framework (`User`, `StorePembayaranRequest`, `Controller`, `Service`, `Middleware`).
@@ -46,8 +50,8 @@ Gunakan *skills* sesuai konteks fasenya—hindari mengaktifkan seluruh skill sek
   - Fokus pada kebersihan kode, *separation of concerns* (`Controller` → `FormRequest` → `Service` → `Model`), penamaan konsisten, dan penghapusan kode duplikat.
   - Kerjakan **maksimal 1 controller atau 1 modul per sesi** agar diff mudah ditinjau.
 - **Fase 4a (Perancangan & Implementasi UI KOSTPRO) → Gunakan `ui/ux promax`**
-  - Sebelum membangun halaman baru, tetapkan *design system* **KOSTPRO** terlebih dahulu (palet warna non-generik, hirarki tipografi, komponen kartu/tabel/form, state kosong & loading).
-  - Putuskan di awal Fase 4 apakah styling tetap memakai CSS modular di `public/css/` atau mulai memanfaatkan **Tailwind CSS v4** yang sudah terpasang di `package.json`.
+  - Ikuti *design system* **KOSTPRO** yang ditetapkan pada Fase 4.0 (palet Emerald Green `#006948`/`#007042`/`#E4F8ED`, Navy Ink `#0B1C30`, permukaan terang `#F7F8FC`/`#FFFFFF`, aksen Rose `#E21E49`, tipografi Plus Jakarta Sans + Inter, komponen kartu/tabel/form, `.kp-skeleton`, `.kp-empty`, `.kp-badge`).
+  - Seluruh styling tetap memakai **Blade + Alpine.js + CSS Modular di `public/css/`** tanpa mengimpor Tailwind CSS.
 - **Fase 4b (Audit Visual Anti AI Slop) → Gunakan `impeccable`**
   - Jalankan sebagai **sesi audit terpisah** setelah halaman selesai diimplementasikan.
   - Fokus memeriksa kontras WCAG, ritme *spacing*, hirarki visual, keterbacaan tabel data, dan penghapusan elemen dekoratif generik khas *AI slop*, lalu perbaiki hanya berdasarkan temuan audit.

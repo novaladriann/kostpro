@@ -9,12 +9,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     @stack('styles')
+    @vite(['resources/js/app.js'])
 </head>
 <body class="app">
 
+    @php
+        $namaUser = auth()->user()?->name ?? 'Pemilik Kost';
+        $inisialUser = mb_strtoupper(mb_substr(trim($namaUser), 0, 1)) ?: 'P';
+    @endphp
+
     <!-- Banner Peringatan Koneksi Terputus (Global) -->
     <div id="offline-banner" class="offline-banner" style="display: none; background: #fee2e2; color: #991b1b; padding: 10px 16px; text-align: center; font-weight: 600; position: sticky; top: 0; z-index: 9999;">
-        ⚠️ Koneksi terputus. Menunggu jaringan kembali...
+        Koneksi terputus. Menunggu jaringan kembali...
     </div>
 
     <!-- Sprite ikon -->
@@ -50,29 +56,34 @@
         <!-- ========== SIDEBAR (drawer di mobile) ========== -->
         <aside class="sidebar" id="sidebar" aria-label="Menu utama">
             <div class="brand">
-                <span class="brand-logo"><svg class="i"><use href="#i-home"/></svg></span>
+                <span class="brand-logo"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></span>
                 <span class="brand-text"><b>KOSTPRO</b><small>MANAJEMEN KOST</small></span>
-                <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Tutup menu"><svg class="i"><use href="#i-x"/></svg></button>
+                <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Tutup menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
             </div>
 
             <button type="button" class="kost-switch">
-                <svg class="i"><use href="#i-building"/></svg>
+                <svg class="i" aria-hidden="true"><use href="#i-building"/></svg>
                 <span><b>Kost Griya Harmoni</b><small>23 Kamar Aktif</small></span>
             </button>
 
             <p class="nav-label">OPERASIONAL KOS</p>
-            <nav class="nav">
-                <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"><svg class="i"><use href="#i-chart"/></svg>Dashboard</a>
-                <a href="{{ route('denah') }}" class="nav-item {{ request()->routeIs('denah') ? 'is-active' : '' }}"><svg class="i"><use href="#i-grid"/></svg>Denah &amp; Status Kamar</a>
-                <a href="{{ route('pembayaran') }}" class="nav-item {{ request()->routeIs('pembayaran') ? 'is-active' : '' }}"><svg class="i"><use href="#i-receipt"/></svg>Pembayaran &amp; Tagihan</a>
-                <a href="{{ route('komplain') }}" class="nav-item {{ request()->routeIs('komplain') ? 'is-active' : '' }}"><svg class="i"><use href="#i-tools"/></svg>Komplain &amp; Kerusakan</a>
-                <a href="{{ route('penghuni') }}" class="nav-item {{ request()->routeIs('penghuni') ? 'is-active' : '' }}"><svg class="i"><use href="#i-idcard"/></svg>Data Penyewa &amp; Arsip</a>
+            <nav class="nav" aria-label="Operasional kos">
+                <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Dashboard</a>
+                <a href="{{ route('denah') }}" class="nav-item {{ request()->routeIs('denah') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Denah &amp; Status Kamar</a>
+                <a href="{{ route('pembayaran') }}" class="nav-item {{ request()->routeIs('pembayaran') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Pembayaran &amp; Tagihan</a>
+                <a href="{{ route('komplain') }}" class="nav-item {{ request()->routeIs('komplain') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-tools"/></svg>Komplain &amp; Kerusakan</a>
+                <a href="{{ route('penghuni') }}" class="nav-item {{ request()->routeIs('penghuni') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-idcard"/></svg>Data Penyewa &amp; Arsip</a>
+            </nav>
+
+            <p class="nav-label">PENGATURAN</p>
+            <nav class="nav" aria-label="Pengaturan">
+                <a href="{{ route('pengaturan-sewa.index') }}" class="nav-item {{ request()->routeIs('pengaturan-sewa.*') ? 'is-active' : '' }}"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Pengaturan Sewa</a>
             </nav>
 
             <div class="sidebar-foot">
                 <form method="POST" action="{{ url('/logout') }}">
                     @csrf
-                    <button type="submit" class="nav-item nav-logout"><svg class="i"><use href="#i-logout"/></svg>Keluar</button>
+                    <button type="submit" class="nav-item nav-logout"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Keluar</button>
                 </form>
             </div>
         </aside>
@@ -82,13 +93,107 @@
         <div class="main">
             <header class="topbar">
                 <button type="button" class="icon-btn hamburger" id="hamburger" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-                    <svg class="i"><use href="#i-menu"/></svg>
+                    <svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>
                 </button>
 
+                <span class="topbar-title">@yield('title', 'Dashboard')</span>
+
                 <div class="topbar-right">
-                    <div class="user">
-                        <span class="user-text"><b>Pemilik Kost</b></span>
-                        <span class="avatar">P</span>
+                    <!-- Dropdown Notifikasi (Alpine.js) -->
+                    <div class="kp-menu" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+                        <button
+                            type="button"
+                            class="icon-btn bell"
+                            aria-label="Notifikasi"
+                            aria-haspopup="true"
+                            :aria-expanded="open.toString()"
+                            @click="open = !open"
+                        >
+                            <svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>
+                            <span class="bell-dot" aria-hidden="true"></span>
+                        </button>
+
+                        <div
+                            class="kp-dropdown kp-dropdown--wide"
+                            role="region"
+                            aria-label="Ringkasan notifikasi"
+                            x-show="open"
+                            x-cloak
+                            x-transition:enter="kp-tr-enter"
+                            x-transition:enter-start="kp-tr-enter-start"
+                            x-transition:enter-end="kp-tr-enter-end"
+                            x-transition:leave="kp-tr-leave"
+                            x-transition:leave-start="kp-tr-leave-start"
+                            x-transition:leave-end="kp-tr-leave-end"
+                        >
+                            <div class="kp-dropdown-head">
+                                <b>Aktivitas &amp; Pintasan</b>
+                                <small>Akses cepat operasional harian</small>
+                            </div>
+                            <a href="{{ route('pembayaran') }}" class="kp-notif-item" @click="open = false">
+                                <span class="kp-notif-dot" aria-hidden="true"></span>
+                                <span>
+                                    <b>Pantau Tagihan &amp; Jatuh Tempo</b>
+                                    <small>Cek status tagihan lunas, belum lunas, dan terlambat.</small>
+                                </span>
+                            </a>
+                            <a href="{{ route('komplain') }}" class="kp-notif-item" @click="open = false">
+                                <span class="kp-notif-dot" aria-hidden="true"></span>
+                                <span>
+                                    <b>Komplain &amp; Kerusakan</b>
+                                    <small>Tinjau laporan fasilitas dari penghuni kost.</small>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown Profil Pemilik (Alpine.js) -->
+                    <div class="kp-menu" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+                        <button
+                            type="button"
+                            class="user"
+                            aria-haspopup="menu"
+                            :aria-expanded="open.toString()"
+                            @click="open = !open"
+                        >
+                            <span class="user-text">
+                                <b>{{ $namaUser }}</b>
+                                <small>Pemilik Kost</small>
+                            </span>
+                            <span class="avatar" aria-hidden="true">{{ $inisialUser }}</span>
+                            <svg class="kp-chev i" :class="{ 'is-open': open }" aria-hidden="true"><use href="#i-chev"/></svg>
+                        </button>
+
+                        <div
+                            class="kp-dropdown"
+                            role="menu"
+                            aria-label="Menu akun"
+                            x-show="open"
+                            x-cloak
+                            x-transition:enter="kp-tr-enter"
+                            x-transition:enter-start="kp-tr-enter-start"
+                            x-transition:enter-end="kp-tr-enter-end"
+                            x-transition:leave="kp-tr-leave"
+                            x-transition:leave-start="kp-tr-leave-start"
+                            x-transition:leave-end="kp-tr-leave-end"
+                        >
+                            <div class="kp-dropdown-head">
+                                <b>{{ $namaUser }}</b>
+                                <small>{{ auth()->user()?->email ?? 'Pemilik Kost' }}</small>
+                            </div>
+                            <a href="{{ route('pengaturan-sewa.index') }}" class="kp-dropdown-item" role="menuitem" @click="open = false">
+                                <svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>
+                                Pengaturan Sewa
+                            </a>
+                            <div class="kp-dropdown-sep" role="separator"></div>
+                            <form method="POST" action="{{ url('/logout') }}">
+                                @csrf
+                                <button type="submit" class="kp-dropdown-item kp-dropdown-item--danger nav-logout" role="menuitem">
+                                    <svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>
+                                    Keluar
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -97,6 +202,43 @@
                 @yield('content')
             </main>
         </div>
+    </div>
+
+    <!-- Global Toast Notification Stack (Alpine $store.toast + window.KostProUI.toast) -->
+    <div
+        class="kp-toast-stack"
+        aria-live="polite"
+        aria-atomic="false"
+        x-data
+        @if (session('success'))
+            x-init="$store.toast.add(@js(session('success')), 'success')"
+        @elseif (session('error'))
+            x-init="$store.toast.add(@js(session('error')), 'error')"
+        @endif
+    >
+        <template x-for="item in $store.toast.items" :key="item.id">
+            <div
+                class="kp-toast"
+                :class="`kp-toast--${item.type}`"
+                role="status"
+                x-transition:enter="kp-tr-enter"
+                x-transition:enter-start="kp-tr-enter-start"
+                x-transition:enter-end="kp-tr-enter-end"
+                x-transition:leave="kp-tr-leave"
+                x-transition:leave-start="kp-tr-leave-start"
+                x-transition:leave-end="kp-tr-leave-end"
+            >
+                <span class="kp-toast-msg" x-text="item.message"></span>
+                <button
+                    type="button"
+                    class="kp-toast-close"
+                    aria-label="Tutup notifikasi"
+                    @click="$store.toast.remove(item.id)"
+                >
+                    <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
+            </div>
+        </template>
     </div>
 
     <script src="{{ asset('js/network-status.js') }}"></script>
