@@ -363,12 +363,27 @@ body.app { background: var(--pg-bg); }
     .pg-search { flex: 1 1 auto; }
 }
 @media (max-width: 1023px) {
-    .pm { padding-top: 24px; }
+    .pm { padding: 16px; place-items: center; }
+    .pm-box { max-height: 90dvh; }
+    .pa-box { max-height: 90dvh; overflow-y: auto; }
 
     /* Layar kecil (tablet/HP): 8 kolom terlalu sempit, jadi di sini saja tabel boleh digeser */
     .pg-table-card { overflow: hidden; }
-    .pg-table-scroll { overflow-x: auto; }
+    .pg-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .pg-table { min-width: 860px; }
+}
+@media (max-width: 599px) {
+    .pg-stat { height: auto; min-height: 104px; padding: 15px; }
+    .pg-filters { flex-wrap: wrap; }
+    .pg-search { flex: 1 1 100%; }
+    .pg-filter-wrap { width: 100%; }
+    .pg-filter-btn { width: 100%; }
+    .fp-panel { width: 100%; max-width: calc(100vw - 32px); }
+    .pg-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%; }
+    .pg-tabs::-webkit-scrollbar { display: none; }
+    .pg-tab { flex-shrink: 0; white-space: nowrap; }
+    .pg-foot { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .pager { flex-wrap: wrap; }
 }
 
 

@@ -301,7 +301,8 @@ small { display: block; }
    .content tanpa .pb / .pg (halaman Denah) -> padding langsung di .content
    .content berisi .pb / .pg (Pembayaran, Penyewa) -> padding 0, diatur .pb / .pg
    Ukuran = .pb Pembayaran: 12px atas, 16 / 24 / 43px samping */
-.content { display: block; padding: 0; }
+.content { display: block; padding: 0; min-width: 0; }
+.content > * { min-width: 0; }
 .content:not(:has(> .pb, > .pg)) { display: grid; gap: 16px; padding: 12px 16px 40px; }
 .pb { padding: 12px 16px 40px; }
 .pb--denah { display: grid; gap: 16px; }
@@ -340,8 +341,9 @@ small { display: block; }
 /* Filter: tab segmented (wadah radius 12, tab tinggi 30 radius 9) */
 .filters { display: grid; gap: 12px; padding: 14px 16px; }
 .tabs, .legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tabs { width: fit-content; gap: 2px; padding: 4px; border-radius: 12px; background: #F1F5F9; }
-.tab { height: 30px; padding: 0 16px; white-space: nowrap; border-radius: 9px; background: transparent; color: #475569; font-size: 12.5px; font-weight: 500; }
+.tabs { width: fit-content; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 2px; padding: 4px; border-radius: 12px; background: #F1F5F9; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; height: 30px; padding: 0 16px; white-space: nowrap; border-radius: 9px; background: transparent; color: #475569; font-size: 12.5px; font-weight: 500; }
 .tab:hover { background: transparent; color: var(--ink); }
 .tab[aria-selected="true"] { background: var(--green); color: #fff; font-weight: 600; }
 .sep { width: 4px; height: 4px; border-radius: 50%; background: #94a3b8; margin: 0 4px; }
@@ -438,7 +440,7 @@ small { display: block; }
 .room { cursor: pointer; transition: box-shadow .15s; } .room:hover { box-shadow: 0 6px 18px rgba(15, 23, 42, .08); }
 body.modal-open { overflow: hidden; }
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--modal-backdrop); backdrop-filter: blur(2px); overflow-y: auto; }
-.modal-box { width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 20px var(--modal-pad-x); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--shadow-lg); }
+.modal-box { width: 100%; max-width: 460px; max-height: min(90dvh, calc(100dvh - 32px)); overflow-y: auto; padding: 20px var(--modal-pad-x); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--shadow-lg); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .modal-head h2 { font-size: 18px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius-md); background: var(--surface-subtle); }

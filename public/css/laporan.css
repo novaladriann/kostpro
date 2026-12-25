@@ -4,24 +4,25 @@
    Memakai design tokens tunggal dari public/css/dashboard.css
 ========================================================= */
 
-.lp { display: grid; gap: 20px; }
+.lp { display: grid; gap: 20px; min-width: 0; }
+.lp > * { min-width: 0; }
 .lp .num { font-variant-numeric: tabular-nums; }
 
 /* Header */
-.lp-head { display: flex; align-items: flex-start; gap: 16px; margin-top: 4px; }
-.lp-tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-lg, 16px); background: var(--green-soft, #E4F8ED); color: var(--green, #006948); flex-shrink: 0; }
+.lp-head { display: flex; align-items: flex-start; gap: 14px; margin-top: 4px; }
+.lp-tile { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-lg, 16px); background: var(--green-soft, #E4F8ED); color: var(--green, #006948); flex-shrink: 0; }
 .lp-tile .i { width: 22px; height: 22px; }
 .lp-title { min-width: 0; flex: 1; }
-.lp-title h1 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 24px; line-height: 1.2; font-weight: 700; color: var(--ink, #0B1C30); }
+.lp-title h1 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 22px; line-height: 1.2; font-weight: 700; color: var(--ink, #0B1C30); }
 .lp-title p { margin-top: 4px; font-size: 13px; color: var(--muted, #565E74); line-height: 1.5; }
 .lp-title strong { color: var(--ink, #0B1C30); font-weight: 600; }
 
 /* Toolbar Filter & Export */
 .lp-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 16px; padding: 16px 20px; }
-.lp-filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; flex: 1 1 320px; }
-.lp-field { display: grid; gap: 5px; min-width: 180px; flex: 1 1 180px; max-width: 240px; }
-.lp-field--year { min-width: 112px; flex: 0 1 124px; }
-.lp-field label { font-size: 11.5px; font-weight: 600; color: var(--muted, #565E74); }
+.lp-filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; flex: 1 1 320px; min-width: 0; }
+.lp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 180px; max-width: 240px; }
+.lp-field--year { flex: 0 1 124px; min-width: 104px; }
+.lp-field label { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--muted, #565E74); }
 .lp-select { width: 100%; height: var(--ctrl-h, 40px); padding: 0 12px; border: 1px solid var(--line, #E2E8F0); border-radius: var(--radius-sm, 8px); background: var(--white, #FFFFFF); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink, #0B1C30); cursor: pointer; transition: border-color var(--dur-fast, 140ms) ease, box-shadow var(--dur-fast, 140ms) ease; }
 .lp-select:focus { outline: none; border-color: var(--green, #006948); box-shadow: 0 0 0 3px rgba(0, 105, 72, .14); }
 
@@ -36,13 +37,9 @@
 .lp-btn-primary { border: 1px solid var(--green, #006948); background: var(--green, #006948); color: #FFFFFF; box-shadow: 0 1px 2px rgba(11, 28, 48, .10); }
 .lp-btn-primary:hover { background: var(--green-d, #005137); color: #FFFFFF; }
 
-/* 4 Kartu KPI */
-.lp-stats { display: grid; grid-template-columns: 1fr; gap: 16px; }
-.lp-stat { position: relative; display: grid; gap: 8px; padding: 18px 20px; overflow: hidden; }
-.lp-stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--line-2, #E5EBF2); }
-.lp-stat--green::before { background: var(--green, #006948); }
-.lp-stat--red::before { background: var(--red, #E21E49); }
-.lp-stat--amber::before { background: #D97706; }
+/* 4 Kartu KPI — border penuh seragam tanpa strip atas terpotong */
+.lp-stats { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.lp-stat { display: grid; align-content: start; gap: 8px; padding: 18px 20px; border: 1px solid var(--line-2, #E5EBF2); border-radius: var(--radius-lg, 16px); background: var(--white, #FFFFFF); }
 
 .lp-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lp-stat-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #565E74); }
@@ -53,17 +50,18 @@
 .lp-stat-ico--red { background: var(--red-soft, #FFF1F2); color: var(--red-dark, #BA0035); }
 .lp-stat-ico--amber { background: var(--amber-soft, #FEF3C7); color: var(--amber, #B45309); }
 
-.lp-stat-val { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 23px; line-height: 1.15; font-weight: 700; color: var(--ink, #0B1C30); font-variant-numeric: tabular-nums; }
+.lp-stat-val { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--ink, #0B1C30); font-variant-numeric: tabular-nums; }
 .lp-stat-val span { font-family: "Inter", sans-serif; font-size: 13px; font-weight: 500; color: var(--muted, #565E74); }
 .lp-stat-val--green { color: var(--green-d, #005137); }
 .lp-stat-val--red { color: var(--red-dark, #BA0035); }
 .lp-stat-sub { font-size: 12px; color: var(--muted-2, #64748B); }
 
 /* Panel Tab & Tabel */
-.lp-panel { overflow: hidden; }
+.lp-panel { overflow: hidden; min-width: 0; }
 .lp-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--tbl-border, #E5EBF2); }
-.lp-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--radius-md, 12px); background: var(--surface-subtle, #F1F5F9); }
-.lp-tab { display: inline-flex; align-items: center; gap: 8px; height: var(--ctrl-h-sm, 34px); padding: 0 14px; border-radius: var(--radius-sm, 8px); font-size: 13px; font-weight: 500; color: var(--muted, #565E74); transition: background var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease; }
+.lp-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 4px; max-width: 100%; padding: 4px; border-radius: var(--radius-md, 12px); background: var(--surface-subtle, #F1F5F9); }
+.lp-tabs::-webkit-scrollbar { display: none; }
+.lp-tab { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; height: var(--ctrl-h-sm, 34px); padding: 0 14px; border-radius: var(--radius-sm, 8px); font-size: 13px; font-weight: 500; color: var(--muted, #565E74); white-space: nowrap; transition: background var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease; }
 .lp-tab:hover { color: var(--ink, #0B1C30); }
 .lp-tab[aria-selected="true"] { background: var(--green, #006948); color: #FFFFFF; font-weight: 600; box-shadow: 0 1px 2px rgba(11, 28, 48, .12); }
 .lp-tab-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill, 999px); background: rgba(15, 23, 42, .08); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -100,18 +98,23 @@
 .lp-empty-wrap { padding: 24px 20px; }
 
 /* Responsif */
-@media (min-width: 600px) {
-    .lp-stats { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 640px) {
+    .lp-title h1 { font-size: 24px; }
+    .lp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .lp-stat-val { font-size: 23px; }
 }
 @media (min-width: 1100px) {
-    .lp-stats { grid-template-columns: repeat(4, 1fr); }
+    .lp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 599px) {
-    .lp-toolbar { padding: 14px; }
-    .lp-filter-form { flex-direction: column; align-items: stretch; }
-    .lp-field, .lp-field--year { max-width: none; width: 100%; }
-    .lp-export-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-    .lp-btn { width: 100%; }
+@media (max-width: 639px) {
+    .lp-toolbar { display: grid; gap: 12px; padding: 14px; }
+    .lp-filter-form { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; align-items: end; flex: none; width: 100%; }
+    .lp-field, .lp-field--year { flex: none; min-width: 0; max-width: none; width: 100%; }
+    .lp-btn-apply { grid-column: 1 / -1; width: 100%; }
+    .lp-export-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lp-btn { width: 100%; padding: 0 12px; }
+    .lp-panel-head { padding: 12px 14px; }
+    .lp-empty-wrap { padding: 18px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .lp-select, .lp-btn, .lp-tab, .lp-btn-struk { transition: none !important; }
